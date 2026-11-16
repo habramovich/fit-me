@@ -69,9 +69,10 @@ and the player skips it.
    changes are applied and everyone sees them; the photo can be replaced or removed.
 3. **Given** Delete, **When** the person confirms, **Then** the exercise disappears from the Library
    for everyone.
-4. **Given** a saved set or kept plan that contains a deleted exercise, **When** it is opened or
-   played, **Then** the item shows as "No longer available" with Remove in sets, and the player
-   skips it.
+4. **Given** a saved set that contains a deleted exercise, **When** it is opened or played,
+   **Then** the item shows as "No longer available" with Remove, and the player skips it.
+   **Given** a kept plan that contains one, **Then** it is replaced like any exercise that no
+   longer fits, with the note "is no longer in the library".
 5. **Given** session history that includes a deleted exercise, **When** Progress is opened,
    **Then** it loads and names the item "Deleted exercise".
 6. **Given** someone who did not add an exercise, **When** they try to change or delete it by any
@@ -99,7 +100,7 @@ hips as a focus and see it chosen at least once; mark it Not for me and see it n
    **Then** it is never chosen.
 3. **Given** a plan the person has already seen, **When** someone adds, edits or deletes an
    exercise, **Then** that kept plan's choice of exercises does not change (a deleted one is
-   skipped).
+   replaced, as in US2).
 
 ---
 
@@ -141,9 +142,9 @@ hips as a focus and see it chosen at least once; mark it Not for me and see it n
   exercise MUST show its photo, or a plain placeholder with its technique when it has none.
 - **FR-008**: Added exercises MUST work with marks, phase preferences, Add to set, sets, the player
   and Progress the same way built-in exercises do; pace follows the same defaults.
-- **FR-009**: Deleting MUST ask for confirmation. Sets and kept plans that refer to a deleted
-  exercise MUST show it as no longer available and skip it in the player; Progress MUST name it
-  "Deleted exercise".
+- **FR-009**: Deleting MUST ask for confirmation. Sets that refer to a deleted exercise MUST show
+  it as no longer available and skip it in the player; kept plans MUST replace it as they do any
+  item that no longer fits; Progress MUST name it "Deleted exercise".
 - **FR-010**: The planner MUST consider added exercises with the same filters and scoring as
   built-in ones, and MUST wait until the added exercises have loaded before making a plan.
 - **FR-011**: Added exercises have a single version (no easier or harder version) in this feature.
