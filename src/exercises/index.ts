@@ -78,6 +78,19 @@ import { windshieldWipers } from './data/windshield-wipers'
 import { lowLungeHamstring } from './data/low-lunge-hamstring'
 import { superman } from './data/superman'
 import { standingTorsoTwist } from './data/standing-torso-twist'
+// Batch 8: strength, core, arms (012)
+import { pushUp } from './data/push-up'
+import { plank } from './data/plank'
+import { sidePlank } from './data/side-plank'
+import { wristWarmUp } from './data/wrist-warm-up'
+import { chairDip } from './data/chair-dip'
+import { kettlebellDeadlift } from './data/kettlebell-deadlift'
+import { gobletSquat } from './data/goblet-squat'
+import { kettlebellRow } from './data/kettlebell-row'
+import { kettlebellHalo } from './data/kettlebell-halo'
+import { kettlebellPress } from './data/kettlebell-press'
+import { kettlebellCurl } from './data/kettlebell-curl'
+import { kettlebellSwing } from './data/kettlebell-swing'
 import {
   BODY_AREA_LABEL,
   TECHNIQUE_LABEL,
@@ -165,6 +178,19 @@ export const allExercises: readonly Exercise[] = [
   // Batch 7 (011)
   superman,
   standingTorsoTwist,
+  // Batch 8 (012), appended so existing plans keep their seeded variety
+  pushUp,
+  plank,
+  sidePlank,
+  wristWarmUp,
+  chairDip,
+  kettlebellDeadlift,
+  gobletSquat,
+  kettlebellRow,
+  kettlebellHalo,
+  kettlebellPress,
+  kettlebellCurl,
+  kettlebellSwing,
 ]
 
 const byId = new Map(allExercises.map((e) => [e.id, e]))

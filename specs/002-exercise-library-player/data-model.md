@@ -11,7 +11,7 @@
 | `technique` | `'yoga' \| 'taichi' \| 'strength' \| 'mobility' \| 'cardio'` | |
 | `worksAreas` | `BodyArea[]` | at least 1 |
 | `loadsAreas` | `BodyArea[]` | may be empty; used by the later planner |
-| `equipment` | `('none' \| 'mat' \| 'chair' \| 'wall' \| 'band')[]` | at least 1 |
+| `equipment` | `('none' \| 'mat' \| 'chair' \| 'wall' \| 'band' \| 'kettlebell')[]` | at least 1 |
 | `level` | `'beginner' \| 'intermediate' \| 'advanced'` | |
 | `phases` | `('warmup' \| 'main' \| 'cooldown')[]` | at least 1 |
 | `standard` | `Version` | required |

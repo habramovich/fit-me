@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FigureSpec, Pace, Point, Pose } from '../exercises/types'
 import './Figure.css'
 import {
+  BELL_REACH,
   HEAD_R,
   WIDTH,
   arrowPaths,
+  bellAt,
   breathFor,
   collar,
   face,
@@ -137,6 +139,10 @@ export function Figure({
   const lift = doodle ? DOODLE_SEAT_LIFT : 0
 
   const arrows = thumbnail || phase.held ? [] : transitionArrows(spec, phase.transition)
+  // A held kettlebell follows the hand(s); the far hand's goes behind the body (012).
+  const bell = spec.props?.bell
+  const bellEl = bell && <Kettlebell at={bellAt(pose, bell)} doodle={doodle} />
+  const bellBehind = bell?.hand === 'F'
   const ring = spec.ring ? ringPaths(spec.ring) : null
   const dot = spec.ring ? ringDot(spec.ring, n, phase) : null
   const dotEl = dot && (
@@ -230,6 +236,7 @@ export function Figure({
           />
         )}
         {dot && !dot.front && dotEl}
+        {bellBehind && bellEl}
         {doodle ? (
           <DoodleBody
             pose={pose}
@@ -252,6 +259,7 @@ export function Figure({
           />
         )}
         {dot && dot.front && dotEl}
+        {!bellBehind && bellEl}
         {arrows.length > 0 && (
           <g opacity={phase.moving || reduced ? 1 : 0.4}>
             {arrows.map((a, i) => {
@@ -297,6 +305,43 @@ export function Figure({
         </figcaption>
       )}
     </figure>
+  )
+}
+
+const BELL_R = 8
+
+/** A kettlebell: a round body with a handle loop, the handle at the hand (012). */
+function Kettlebell({
+  at,
+  doodle,
+}: {
+  at: { handle: [number, number]; body: [number, number] }
+  doodle: boolean
+}) {
+  const dx = at.body[0] - at.handle[0]
+  const dy = at.body[1] - at.handle[1]
+  const k = 1 / BELL_REACH
+  // The handle loop sits on the bell's top, a little toward the body from the hand.
+  const loop: [number, number] = [at.handle[0] + dx * k, at.handle[1] + dy * k]
+  return (
+    <g className="fm-bell" aria-hidden="true">
+      <circle
+        cx={loop[0]}
+        cy={loop[1]}
+        r="5"
+        fill="none"
+        stroke={doodle ? 'var(--doodle-ink)' : 'var(--figure-bell)'}
+        strokeWidth={doodle ? 2 : 3}
+      />
+      <circle
+        cx={at.body[0]}
+        cy={at.body[1]}
+        r={BELL_R}
+        fill={doodle ? 'var(--doodle-paper)' : 'var(--figure-bell)'}
+        stroke={doodle ? 'var(--doodle-ink)' : 'none'}
+        strokeWidth={doodle ? 2 : 0}
+      />
+    </g>
   )
 }
 

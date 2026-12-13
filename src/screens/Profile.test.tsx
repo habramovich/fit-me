@@ -39,6 +39,24 @@ describe('Profile: figure style', () => {
   })
 })
 
+describe('Profile: equipment (012)', () => {
+  it('offers Kettlebell, off by default, and saves it when ticked', async () => {
+    const u = userEvent.setup()
+    render(<Profile user={user} record={null} profile={DEFAULT_PROFILE} />)
+    const group = screen.getByRole('group', { name: 'Equipment' })
+    const chip = within(group).getByRole('button', { name: 'Kettlebell' })
+    expect(chip).toHaveAttribute('aria-pressed', 'false')
+    expect(within(group).getByRole('button', { name: 'Mat' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await u.click(chip)
+    expect(saveProfile).toHaveBeenCalledWith('u1', {
+      equipment: [...DEFAULT_PROFILE.equipment, 'kettlebell'],
+    })
+  })
+})
+
 describe('Profile: sound (009)', () => {
   it('starts with music off and cues on, and saves changes', async () => {
     const u = userEvent.setup()

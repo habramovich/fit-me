@@ -142,4 +142,5 @@ export const EQUIPMENT_LABEL: Record<HomeEquipment, string> = {
   chair: 'Chair',
   wall: 'Free wall space',
   band: 'Resistance band',
+  kettlebell: 'Kettlebell',
 }

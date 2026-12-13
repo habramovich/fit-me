@@ -108,3 +108,54 @@ describe('Pose strip (011 US6)', () => {
     )
   })
 })
+
+describe('Figure: kettlebell (012)', () => {
+  const withBell = { ...spec, props: { bell: { hand: 'both', hang: 'down' } } } as typeof spec
+  const farBell = { ...spec, props: { bell: { hand: 'F', hang: 'arm' } } } as typeof spec
+
+  it('draws no bell unless the figure has one', () => {
+    const { container } = render(<Figure spec={spec} still={0} />)
+    expect(container.querySelector('.fm-bell')).toBeNull()
+  })
+
+  it('draws the bell in both styles, in thumbnails and in the pose strip', () => {
+    for (const style of ['classic', 'doodle'] as const) {
+      const full = render(<Figure spec={withBell} figureStyle={style} still={0} />)
+      expect(full.container.querySelectorAll('.fm-bell')).toHaveLength(1)
+      full.unmount()
+      const thumb = render(<Figure spec={withBell} figureStyle={style} thumbnail />)
+      expect(thumb.container.querySelectorAll('.fm-bell')).toHaveLength(1)
+      thumb.unmount()
+      const framed = render(<Figure spec={withBell} figureStyle={style} frame={1} />)
+      expect(framed.container.querySelectorAll('.fm-bell')).toHaveLength(1)
+      framed.unmount()
+    }
+  })
+
+  it('moves the bell with the hands from one pose to the next', () => {
+    const at = (i: number) => {
+      const { container, unmount } = render(<Figure spec={withBell} still={i} />)
+      const c = container.querySelector('.fm-bell circle:last-child')!
+      const point = [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))]
+      unmount()
+      return point
+    }
+    expect(at(0)).not.toEqual(at(1))
+  })
+
+  it('puts the far hand’s bell behind the body and the others in front', () => {
+    const order = (s: typeof spec) => {
+      const { container, unmount } = render(<Figure spec={s} still={0} />)
+      const nodes = [...container.querySelectorAll('svg > *')]
+      const bellIndex = nodes.findIndex((n) => n.classList.contains('fm-bell'))
+      const bodyIndex = nodes.findIndex((n) => n.querySelector('line, path[stroke-width]'))
+      unmount()
+      return { bellIndex, bodyIndex }
+    }
+    const far = order(farBell)
+    const both = order(withBell)
+    expect(far.bellIndex).toBeGreaterThan(-1)
+    expect(far.bellIndex).toBeLessThan(far.bodyIndex)
+    expect(both.bellIndex).toBeGreaterThan(both.bodyIndex)
+  })
+})

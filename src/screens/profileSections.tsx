@@ -55,7 +55,7 @@ const LEVEL_LABEL: Record<Level, string> = {
   intermediate: 'Intermediate',
   advanced: 'Advanced',
 }
-const EQUIPMENT: HomeEquipment[] = ['mat', 'chair', 'wall', 'band']
+const EQUIPMENT: HomeEquipment[] = ['mat', 'chair', 'wall', 'band', 'kettlebell']
 const TRY_NEW: TryNew[] = ['favourites', 'mix', 'new']
 type Care = 'ok' | 'easy' | 'avoid'
 const CARE: Care[] = ['ok', 'easy', 'avoid']

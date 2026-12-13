@@ -3,6 +3,7 @@ import { allExercises, getExercise } from '../exercises'
 import type { BodyArea, Exercise, Technique, Version } from '../exercises/types'
 import { DEFAULT_PROFILE, type Profile, type RoutineId } from '../profile/types'
 import {
+  chooseVersion,
   coverNotes,
   EMPTY_HISTORY,
   makePlan,
@@ -15,7 +16,7 @@ import {
   type PlanResult,
 } from './plan'
 import { seededRandom } from './random'
-import { ROUTINE_ORDER, routineForTime } from './routines'
+import { ROUTINE_ORDER, ROUTINES, routineForTime } from './routines'
 
 // ---------- A synthetic library big enough to exercise every rule ----------
 
@@ -455,7 +456,7 @@ describe('property test: 1,000 random profiles (SC-003)', () => {
           TECHS.map((t) => [t, pick(['none', 'some', 'lots'] as const)]),
         ) as Profile['techniques'],
         level: pick(['beginner', 'intermediate', 'advanced'] as const),
-        equipment: some(['mat', 'chair', 'wall', 'band'] as const, 0.7),
+        equipment: some(['mat', 'chair', 'wall', 'band', 'kettlebell'] as const, 0.7),
         tryNew: pick(['favourites', 'mix', 'new'] as const),
       }
       const marks = Object.fromEntries(
@@ -480,6 +481,129 @@ describe('property test: 1,000 random profiles (SC-003)', () => {
       const ids = res.items.map((i) => i.exerciseId)
       expect(new Set(ids).size).toBe(ids.length)
     }
+  })
+})
+
+describe('kettlebell exercises (012 US2)', () => {
+  const isBell = (id: string) => {
+    const e = getExercise(id)!
+    return [e.standard, e.easier, e.harder].some((v) =>
+      (v?.equipment ?? e.equipment).includes('kettlebell'),
+    )
+  }
+  const profileWith = (over: Partial<Profile>): Profile => ({
+    ...DEFAULT_PROFILE,
+    setupDone: true,
+    ...over,
+  })
+  const plans = (profile: Profile, routine: RoutineId, n = 200) =>
+    Array.from({ length: n }, (_, g) =>
+      makePlan(
+        input({
+          library: allExercises,
+          profile,
+          routine,
+          minutes: 20,
+          generation: g,
+          today: `2026-12-${String((g % 28) + 1).padStart(2, '0')}`,
+        }),
+      ),
+    ).filter((r): r is Extract<PlanResult, { kind: 'plan' }> => r.kind === 'plan')
+
+  it('never plans a kettlebell exercise for the default equipment', () => {
+    for (const routine of ROUTINE_ORDER) {
+      for (const r of plans(profileWith({}), routine, 60)) {
+        for (const i of r.items) expect(isBell(i.exerciseId), i.exerciseId).toBe(false)
+      }
+    }
+  })
+
+  it('plans kettlebell exercises in Strength keeper plans when the person has one', () => {
+    const withBell = profileWith({ equipment: [...DEFAULT_PROFILE.equipment, 'kettlebell'] })
+    const all = plans(withBell, 'strength')
+    const share = all.filter((r) => r.items.some((i) => isBell(i.exerciseId))).length / all.length
+    // SC-002 targets at least 20% of plans.
+    expect(share).toBeGreaterThanOrEqual(0.2)
+  })
+
+  it('never offers the row without a chair, and keeps the chair-free versions of the others', () => {
+    const noChair = profileWith({ equipment: ['mat', 'wall', 'kettlebell'] })
+    for (const r of plans(noChair, 'strength')) {
+      for (const i of r.items) {
+        expect(i.exerciseId).not.toBe('kettlebell-row')
+        if (i.exerciseId === 'goblet-squat' || i.exerciseId === 'kettlebell-press')
+          expect(i.version).toBe('standard')
+      }
+    }
+  })
+
+  it('never puts one in Calm morning or Desk break', () => {
+    const withBell = profileWith({ equipment: [...DEFAULT_PROFILE.equipment, 'kettlebell'] })
+    for (const routine of ['calm', 'desk'] as const) {
+      for (const r of plans(withBell, routine, 60)) {
+        for (const i of r.items) expect(isBell(i.exerciseId), i.exerciseId).toBe(false)
+      }
+    }
+  })
+
+  it('gives a beginner the easier swing and an intermediate the standard one', () => {
+    const swing = getExercise('kettlebell-swing')!
+    const have = [...DEFAULT_PROFILE.equipment, 'kettlebell' as const]
+    expect(
+      chooseVersion(swing, profileWith({ level: 'beginner', equipment: have }), ROUTINES.strength),
+    ).toBe('easier')
+    expect(
+      chooseVersion(
+        swing,
+        profileWith({ level: 'intermediate', equipment: have }),
+        ROUTINES.strength,
+      ),
+    ).toBe('standard')
+  })
+})
+
+describe('exercise level (012 US3)', () => {
+  const strength = ROUTINES.strength
+  const pushUp = getExercise('push-up')!
+  const withLevel = (level: Exercise['level'], over: Partial<Exercise> = {}): Exercise => ({
+    ...pushUp,
+    level,
+    ...over,
+  })
+  const profileAt = (level: Profile['level'], over: Partial<Profile> = {}): Profile => ({
+    ...DEFAULT_PROFILE,
+    level,
+    ...over,
+  })
+
+  it('gives a beginner the easier version of an intermediate exercise', () => {
+    expect(chooseVersion(pushUp, profileAt('beginner'), strength)).toBe('easier')
+  })
+
+  it('gives intermediate the standard version and advanced the harder one', () => {
+    expect(chooseVersion(pushUp, profileAt('intermediate'), strength)).toBe('standard')
+    expect(chooseVersion(pushUp, profileAt('advanced'), strength)).toBe('harder')
+  })
+
+  it('still offers an above-level exercise that has no easier version', () => {
+    const noEasier = withLevel('advanced', { easier: undefined })
+    expect(chooseVersion(noEasier, profileAt('beginner'), strength)).toBe('standard')
+  })
+
+  it('lets a go-easy area win over the level', () => {
+    const profile = profileAt('intermediate', { goEasyAreas: ['wrists'] })
+    expect(chooseVersion(pushUp, profile, strength)).toBe('easier')
+  })
+
+  it('leaves beginner-level exercises as they were for every level', () => {
+    const beginner = withLevel('beginner')
+    expect(chooseVersion(beginner, profileAt('beginner'), strength)).toBe('standard')
+    expect(chooseVersion(beginner, profileAt('intermediate'), strength)).toBe('standard')
+    expect(chooseVersion(beginner, profileAt('advanced'), strength)).toBe('harder')
+  })
+
+  it('changes nothing for the exercises that existed before the level was used', () => {
+    for (const e of allExercises.filter((x) => x.batch < 8)) expect(e.level).toBe('beginner')
   })
 })
 

@@ -1,6 +1,16 @@
 // Pure figure maths: timing, pose interpolation, arrows and limb segments.
 // See specs/002-exercise-library-player/research.md (R3).
-import type { Arrow, Breath, FigureSpec, Limbs, Pace, Point, Pose, Ring } from '../exercises/types'
+import type {
+  Arrow,
+  Breath,
+  FigureSpec,
+  Limbs,
+  Pace,
+  Point,
+  Pose,
+  Props,
+  Ring,
+} from '../exercises/types'
 
 export interface Timing {
   /** Seconds holding each key pose before moving on. */
@@ -344,4 +354,28 @@ export function limbSegments(pose: Pose, view: 'side' | 'front'): Segment[] {
     seg('foot', l.an, l.to)
   }
   return out
+}
+
+/** Distance from the hand to the centre of the kettlebell's body. */
+export const BELL_REACH = 13
+
+/**
+ * Where a held kettlebell is drawn (012): the handle sits at the hand (`both` = the midpoint of
+ * the wrists) and the body of the bell hangs straight below it (`down`) or continues along the
+ * forearm from elbow to wrist (`arm`).
+ */
+export function bellAt(
+  pose: Pose,
+  bell: NonNullable<Props['bell']>,
+): { handle: Point; body: Point } {
+  const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  const wrist = bell.hand === 'both' ? mid(pose.N.wr, pose.F.wr) : pose[bell.hand].wr
+  const handle: Point = [wrist[0], wrist[1]]
+  if (bell.hang === 'down') return { handle, body: [handle[0], handle[1] + BELL_REACH] }
+  const elbow = bell.hand === 'both' ? mid(pose.N.el, pose.F.el) : pose[bell.hand].el
+  const dx = wrist[0] - elbow[0]
+  const dy = wrist[1] - elbow[1]
+  const len = Math.hypot(dx, dy)
+  const [ux, uy] = len > 0 ? [dx / len, dy / len] : [0, -1]
+  return { handle, body: [handle[0] + ux * BELL_REACH, handle[1] + uy * BELL_REACH] }
 }
