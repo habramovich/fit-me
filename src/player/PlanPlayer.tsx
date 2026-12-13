@@ -50,7 +50,7 @@ function PlanLoader({
   history: HistorySummary | null
   onReady: (start: Start) => void
 }) {
-  const kept = useKeptPlan(plan.routine, plan.minutes, profile, history)
+  const kept = useKeptPlan(plan.routine, plan.minutes, plan.focus ?? 'full', profile, history)
   const ready = kept.status === 'ready' ? kept.plan : null
   useEffect(() => {
     if (!ready) return

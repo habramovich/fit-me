@@ -1,6 +1,7 @@
 // The session planner: a pure, deterministic function (spec 003 FR-005–FR-014, research R2).
 import type { Marks } from '../data/repo/marks'
 import { estimateSeconds } from '../exercises'
+import { FOCUS_WORD, focusFit, type Focus } from '../exercises/focus'
 import {
   BODY_AREA_LABEL,
   TECHNIQUE_LABEL,
@@ -48,6 +49,21 @@ export interface PlanInput {
   generation: number
   /** Classes covering a technique today (spec 010 US4); empty without a schedule. */
   covered: readonly Cover[]
+  /** A body focus for the session (spec 013); absent or `full` plans as before. */
+  focus?: Focus
+}
+
+/** The focus a plan is made with: Cardio ignores it. */
+export function effectiveFocus(input: Pick<PlanInput, 'focus' | 'routine'>): Focus {
+  return input.routine === 'cardio' ? 'full' : (input.focus ?? 'full')
+}
+
+/** Below this many main-capable exercises that fit a focus, the plan mixes in others (013 FR-005). */
+const FOCUS_MIN = 3
+
+/** The note on a plan that couldn't be built wholly around its focus. */
+export function focusNote(focus: Focus): string {
+  return `Few ${FOCUS_WORD[focus]} exercises fit your equipment and settings, so some others are mixed in.`
 }
 
 export interface PlanItem {
@@ -276,6 +292,15 @@ function score(
   if (tech === 2) reasons.push([1.2, `${TECHNIQUE_LABEL[e.technique]}, which you like`])
   s += routine.techniqueBoost[e.technique] ?? 0
 
+  const sessionFocus = effectiveFocus(input)
+  if (sessionFocus !== 'full') {
+    const fit = focusFit(e, sessionFocus)
+    if (fit > 0) {
+      s += st.phase === 'main' ? (fit === 2 ? 4.5 : 0.5) : 1.5
+      reasons.push([3, `Today's focus: ${FOCUS_WORD[sessionFocus]}`])
+    }
+  }
+
   const focusHits = e.worksAreas.filter((a) => profile.focusAreas.includes(a))
   if (focusHits.length) {
     s += Math.min(2, focusHits.length) * 1.5
@@ -397,12 +422,27 @@ interface Context {
   usable: Candidate[]
   byId: Map<string, Exercise>
   recentAreas: Set<BodyArea>
+  /** The session's focus (Full body when none or Cardio). */
+  focus: Focus
+  /** Too few exercises fit the focus: the main part is mixed rather than filtered. */
+  focusFallback: boolean
+}
+
+/** Whether a candidate may go in the main part of a plan with this context's focus. */
+function mainFitsFocus(ctx: Pick<Context, 'focus' | 'focusFallback'>, c: Candidate): boolean {
+  return ctx.focus === 'full' || ctx.focusFallback || focusFit(c.exercise, ctx.focus) > 0
 }
 
 /** The eligible candidates (with their seeded jitter) and what scoring needs. */
 function context(input: PlanInput): Context {
   const routine = ROUTINES[input.routine]
-  const rng = seededRandom(hashSeed(`${input.today}|${input.routine}|${input.generation}`))
+  const focus = effectiveFocus(input)
+  // The focus joins the seed only when there is one, so Full body plans are unchanged.
+  const rng = seededRandom(
+    hashSeed(
+      `${input.today}|${input.routine}|${input.generation}${focus === 'full' ? '' : `|${focus}`}`,
+    ),
+  )
   const pool: Candidate[] = []
   for (const e of input.library) {
     const key = eligible(e, input, routine)
@@ -418,11 +458,16 @@ function context(input: PlanInput): Context {
     })
   }
   const byId = new Map(input.library.map((e) => [e.id, e]))
+  const fitting = pool.filter(
+    (c) => fitsPhase(c, 'main', routine, true) && focusFit(c.exercise, focus) > 0,
+  )
   return {
     routine,
     pool,
     usable: pool.filter((c) => PHASES.some((p) => fitsPhase(c, p, routine))),
     byId,
+    focus,
+    focusFallback: focus !== 'full' && fitting.length < FOCUS_MIN,
     recentAreas: new Set<BodyArea>(
       input.history.recent.flatMap((id) => byId.get(id)?.worksAreas ?? []),
     ),
@@ -430,7 +475,8 @@ function context(input: PlanInput): Context {
 }
 
 export function makePlan(input: PlanInput): PlanResult {
-  const { routine, pool, usable, byId, recentAreas } = context(input)
+  const ctx = context(input)
+  const { routine, pool, usable, byId, recentAreas } = ctx
   const mainOk = pool.some((c) => fitsPhase(c, 'main', routine, true))
   if (usable.length < MIN_CANDIDATES || !mainOk) {
     return { kind: 'insufficient', routine: input.routine, suggestion: suggestRoutine(input) }
@@ -454,6 +500,7 @@ export function makePlan(input: PlanInput): PlanResult {
     let best: { c: Candidate; s: Scored } | null = null
     for (const c of usable) {
       if (!used.canUse(c, phase) || !fitsPhase(c, phase, routine, relaxed)) continue
+      if (phase === 'main' && !mainFitsFocus(ctx, c)) continue
       const s = score(c, input, routine, st, recentAreas)
       if (!best || s.score > best.s.score) best = { c, s }
     }
@@ -514,7 +561,14 @@ export function makePlan(input: PlanInput): PlanResult {
   if (!picked.some((p) => p.phase === 'main')) {
     // Nothing left for main: move the weakest item from the fuller of warm-up / cool-down.
     const donors = picked.filter((p) => picked.filter((q) => q.phase === p.phase).length > 1)
-    if (donors.length > 0) donors.reduce((a, b) => (b.score < a.score ? b : a)).phase = 'main'
+    const fitting = donors.filter((p) => {
+      const e = byId.get(p.exerciseId)
+      return (
+        e !== undefined && (ctx.focus === 'full' || ctx.focusFallback || focusFit(e, ctx.focus) > 0)
+      )
+    })
+    const from = fitting.length > 0 ? fitting : donors
+    if (from.length > 0) from.reduce((a, b) => (b.score < a.score ? b : a)).phase = 'main'
   }
   picked.sort((a, b) => PHASES.indexOf(a.phase) - PHASES.indexOf(b.phase))
 
@@ -584,7 +638,10 @@ export function makePlan(input: PlanInput): PlanResult {
     items,
     totalSeconds,
     shortOfTime: totalSeconds < target - tolerance,
-    notes: coverNotes(input.routine, input.covered),
+    notes: [
+      ...coverNotes(input.routine, input.covered),
+      ...(ctx.focusFallback ? [focusNote(ctx.focus)] : []),
+    ],
   }
 }
 
@@ -618,6 +675,7 @@ function bestAlternative(
   for (const c of ctx.usable) {
     if (exclude.includes(c.exercise.id)) continue
     if (!used.canUse(c, item.phase) || !fitsPhase(c, item.phase, ctx.routine, true)) continue
+    if (item.phase === 'main' && !mainFitsFocus(ctx, c)) continue
     const s = score(c, input, ctx.routine, st, ctx.recentAreas)
     if (
       !best ||

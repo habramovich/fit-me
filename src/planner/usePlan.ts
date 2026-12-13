@@ -6,12 +6,15 @@ import { useSchedule } from '../app/scheduleContext'
 import { getPlan, planId, type KeptPlan } from '../data/repo/plans'
 import { recentSessions } from '../data/repo/sessions'
 import { allExercises } from '../exercises'
+import type { Focus } from '../exercises/focus'
 import type { Profile, RoutineId } from '../profile/types'
 import { covers } from '../schedule/week'
 import { summariseHistory, todayKey } from './history'
 import {
   coverNotes,
   EMPTY_HISTORY,
+  effectiveFocus,
+  focusNote,
   makePlan,
   repairPlan,
   swapItem,
@@ -47,16 +50,19 @@ export type KeptPlanState =
     }
 
 /**
- * The plan the person has been shown for this routine and length, made and kept on first view.
+ * The plan the person has been shown for this routine, length and focus, made and kept on first
+ * view (013: Cardio ignores the focus).
  * It changes only by Swap, Reshuffle, or a repair of items that no longer fit; once used, the
  * next view makes a new one. `profile` is null until the person's record has loaded.
  */
 export function useKeptPlan(
   routine: RoutineId,
   minutes: number,
+  focusChoice: Focus,
   profile: Profile | null,
   history: HistorySummary | null,
 ): KeptPlanState {
+  const focus = effectiveFocus({ routine, focus: focusChoice })
   const { uid, plans, put, setItems } = usePlans()
   const { marks, loaded: marksLoaded } = useMarks()
   const [now] = useState(() => new Date())
@@ -70,7 +76,7 @@ export function useKeptPlan(
         : null,
     [schedule.items, schedule.attendance, now],
   )
-  const id = planId(routine, minutes)
+  const id = planId(routine, minutes, focus)
   const watched = plans?.find((p) => p.id === id) ?? null
   const live = watched && watched.usedAt === null && watched.items.length > 0 ? watched : null
   /** The server's copy, read once when the watched list has no live plan. */
@@ -84,9 +90,19 @@ export function useKeptPlan(
   const input = useMemo<Omit<PlanInput, 'generation'> | null>(
     () =>
       plansLoaded && profile !== null && history !== null && marksLoaded && covered !== null
-        ? { library: allExercises, profile, routine, minutes, marks, history, today, covered }
+        ? {
+            library: allExercises,
+            profile,
+            routine,
+            minutes,
+            marks,
+            history,
+            today,
+            covered,
+            focus,
+          }
         : null,
-    [plansLoaded, profile, history, marksLoaded, covered, routine, minutes, marks, today],
+    [plansLoaded, profile, history, marksLoaded, covered, routine, minutes, focus, marks, today],
   )
 
   const fresh = (previous: KeptPlan | null) => {
@@ -102,6 +118,7 @@ export function useKeptPlan(
       id,
       routine,
       minutes,
+      focus,
       generation,
       items: result.items.map((i) => ({ ...i, passed: [] })),
       notes: result.notes,
@@ -159,12 +176,14 @@ export function useKeptPlan(
     status: 'ready',
     plan,
     totalSeconds: plan.items.reduce((sum, i) => sum + i.seconds, 0),
-    // A swap clears repair notes but keeps the notes about today's classes.
+    // A swap clears repair notes but keeps the notes about today's classes and the focus.
     swap: (index) =>
       setItems(
         id,
         swapItem({ ...input, generation: plan.generation }, plan.items, index),
-        plan.notes.filter((n) => coverNotes(routine, input.covered).includes(n)),
+        plan.notes.filter(
+          (n) => coverNotes(routine, input.covered).includes(n) || n === focusNote(focus),
+        ),
       ),
     reshuffle: () => fresh(plan),
   }

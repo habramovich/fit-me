@@ -49,6 +49,29 @@ describe('router', () => {
     })
   })
 
+  it('parses and writes a plan focus, never writing Full body (013)', () => {
+    expect(parseRoute('#/plan?r=strength&m=20&f=core')).toEqual({
+      name: 'plan',
+      plan: { routine: 'strength', minutes: 20, focus: 'core' },
+    })
+    for (const f of ['full', 'hips', '']) {
+      expect(parseRoute(`#/plan?r=strength&m=20&f=${f}`)).toEqual({
+        name: 'plan',
+        plan: { routine: 'strength', minutes: 20 },
+      })
+    }
+    const plan = { routine: 'strength' as const, minutes: 20, focus: 'legs' as const }
+    expect(href({ name: 'plan', plan })).toBe('#/plan?r=strength&m=20&f=legs')
+    expect(href({ name: 'plan', plan: { ...plan, focus: 'full' } })).toBe('#/plan?r=strength&m=20')
+    expect(href({ name: 'player', routine: 'plan', plan })).toContain('f=legs')
+    expect(parseRoute(href({ name: 'player', routine: 'plan', plan }))).toMatchObject({ plan })
+  })
+
+  it('parses the starter sets route (013)', () => {
+    expect(parseRoute('#/starters')).toEqual({ name: 'starters' })
+    expect(href({ name: 'starters' })).toBe('#/starters')
+  })
+
   it('parses sets and the library add mode', () => {
     expect(parseRoute('#/set/abc')).toEqual({ name: 'set', id: 'abc' })
     expect(parseRoute('#/library?addTo=abc&phase=cooldown')).toEqual({

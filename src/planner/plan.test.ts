@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { allExercises, getExercise } from '../exercises'
+import { FOCUS_ORDER, focusFit, type Focus } from '../exercises/focus'
 import type { BodyArea, Exercise, Technique, Version } from '../exercises/types'
 import { DEFAULT_PROFILE, type Profile, type RoutineId } from '../profile/types'
 import {
   chooseVersion,
   coverNotes,
   EMPTY_HISTORY,
+  focusNote,
   makePlan,
   repairPlan,
   swapItem,
@@ -559,6 +561,121 @@ describe('kettlebell exercises (012 US2)', () => {
         ROUTINES.strength,
       ),
     ).toBe('standard')
+  })
+})
+
+describe('focus (013 US1)', () => {
+  const FOCUSES = FOCUS_ORDER.filter((f) => f !== 'full')
+  const ROUTINES_WITH_FOCUS: RoutineId[] = ['strength', 'weekend', 'desk', 'calm']
+  const kettlebell: Profile = {
+    ...DEFAULT_PROFILE,
+    equipment: [...DEFAULT_PROFILE.equipment, 'kettlebell'],
+  }
+  const days = Array.from(
+    { length: 40 },
+    (_, d) => `2026-12-${String((d % 28) + 1).padStart(2, '0')}`,
+  )
+  const real = (over: Partial<PlanInput> = {}) => input({ library: allExercises, ...over })
+  const fitOf = (id: string, focus: Focus) => focusFit(getExercise(id)!, focus)
+
+  /** Plans for a focus over many days, routines, generations and two profiles. */
+  function sweep(focus: Focus) {
+    const out: { items: PlanItem[]; notes: string[]; routine: RoutineId }[] = []
+    for (const profile of [DEFAULT_PROFILE, kettlebell]) {
+      for (const routine of ROUTINES_WITH_FOCUS) {
+        days.forEach((today, i) => {
+          const r = makePlan(
+            real({ profile, routine, focus, today, generation: i % 2, minutes: 20 }),
+          )
+          if (r.kind === 'plan') out.push({ items: r.items, notes: r.notes, routine })
+        })
+      }
+    }
+    return out
+  }
+
+  it('fits every main exercise to the focus, mostly fully (SC-001)', () => {
+    for (const focus of FOCUSES) {
+      const plans = sweep(focus)
+      expect(plans.length, focus).toBeGreaterThan(100)
+      let main = 0
+      let fully = 0
+      for (const p of plans) {
+        const fallback = p.notes.includes(focusNote(focus))
+        for (const i of p.items.filter((x) => x.phase === 'main')) {
+          const fit = fitOf(i.exerciseId, focus)
+          if (!fallback) expect(fit, `${focus}: ${i.exerciseId}`).toBeGreaterThan(0)
+          // Desk break and Calm morning allow only a few fully fitting exercises per focus, so
+          // the "mostly fully" share is judged on the two roomier session types.
+          if (p.routine === 'strength' || p.routine === 'weekend') {
+            main++
+            if (fit === 2) fully++
+          }
+        }
+      }
+      expect(fully / main, `${focus} fully-fitting share`).toBeGreaterThanOrEqual(0.6)
+    }
+  })
+
+  it("gives main exercises 'Today's focus' as their reason", () => {
+    for (const focus of FOCUSES) {
+      for (const p of sweep(focus).slice(0, 30)) {
+        for (const i of p.items.filter(
+          (x) => x.phase === 'main' && fitOf(x.exerciseId, focus) > 0,
+        )) {
+          expect(i.reason, `${focus}: ${i.exerciseId}`).toMatch(/^Today’s focus: |^Today's focus: /)
+        }
+      }
+    }
+  })
+
+  it('leaves Full body, an absent focus and Cardio exactly as before (SC-002)', () => {
+    for (const routine of ROUTINE_ORDER) {
+      for (const today of days.slice(0, 8)) {
+        const base = makePlan(real({ routine, today }))
+        expect(makePlan(real({ routine, today, focus: 'full' }))).toEqual(base)
+        if (routine === 'cardio') {
+          expect(makePlan(real({ routine, today, focus: 'legs' }))).toEqual(base)
+        }
+      }
+    }
+  })
+
+  it('gives different plans for different focuses on the same day', () => {
+    const ids = (focus: Focus) =>
+      plan(makePlan(real({ routine: 'strength', focus }))).items.map((i) => i.exerciseId)
+    expect(ids('core')).not.toEqual(ids('back'))
+    expect(ids('legs')).not.toEqual(ids('arms'))
+  })
+
+  it('still makes a plan, with a note, when too few exercises fit', () => {
+    const profile: Profile = {
+      ...DEFAULT_PROFILE,
+      techniques: {
+        yoga: 'none',
+        taichi: 'none',
+        strength: 'none',
+        cardio: 'none',
+        mobility: 'some',
+        stretching: 'some',
+      },
+    }
+    const r = plan(makePlan(real({ profile, routine: 'weekend', focus: 'balance' })))
+    expect(r.items.some((i) => i.phase === 'main')).toBe(true)
+    expect(r.notes).toContain(focusNote('balance'))
+  })
+
+  it('swaps a main item for one that fits the focus, and repairs with the focus kept', () => {
+    const inp = real({ routine: 'strength', focus: 'core', minutes: 20 })
+    const items = kept(inp)
+    const index = items.findIndex((i) => i.phase === 'main')
+    const swapped = swapItem({ ...inp, generation: 0 }, items, index)
+    expect(fitOf(swapped[index].exerciseId, 'core')).toBeGreaterThan(0)
+    const profile = { ...DEFAULT_PROFILE, avoidAreas: ['lowerBack' as const] }
+    const fixed = repairPlan({ ...inp, profile }, items)
+    for (const i of fixed.items.filter((x) => x.phase === 'main')) {
+      expect(fitOf(i.exerciseId, 'core'), i.exerciseId).toBeGreaterThan(0)
+    }
   })
 })
 

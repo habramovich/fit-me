@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMarks } from '../app/marksContext'
 import { href, navigate } from '../app/router'
 import { useSets } from '../app/setsContext'
+import { FOCUS_LABEL, FOCUS_ORDER, byFocus, type Focus } from '../exercises/focus'
 import type { Phase } from '../exercises/types'
 import { addItem } from '../sets/edit'
 import { allExercises, formatDose, formatRange, searchExercises } from '../exercises'
@@ -21,12 +22,15 @@ export function Library({ addTo, phase = 'main' }: { addTo?: string; phase?: Pha
   const [addedCount, setAddedCount] = useState<Record<string, number>>({})
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  /** A body focus (013): only exercises that suit it, fully fitting ones first. */
+  const [focus, setFocus] = useState<Focus>('full')
 
-  const shown = searchExercises(query).filter((e) => {
+  const matching = searchExercises(query).filter((e) => {
     if (filter === 'all') return true
     if (filter === 'favourites') return marks[e.id] === 'favourite'
     return e.technique === filter
   })
+  const shown = byFocus(matching, focus)
 
   const chips: { id: Filter; label: string }[] = [
     { id: 'all', label: 'All' },
@@ -82,6 +86,20 @@ export function Library({ addTo, phase = 'main' }: { addTo?: string; phase?: Pha
         ))}
       </div>
 
+      <div className="chips" role="group" aria-label="Focus">
+        {FOCUS_ORDER.map((f) => (
+          <button
+            key={f}
+            type="button"
+            className={focus === f ? 'chip chip--on' : 'chip'}
+            aria-pressed={focus === f}
+            onClick={() => setFocus(f)}
+          >
+            {f === 'full' ? 'Any focus' : FOCUS_LABEL[f]}
+          </button>
+        ))}
+      </div>
+
       {shown.length === 0 ? (
         <div className="card stack">
           <p>No exercises match.</p>
@@ -91,6 +109,7 @@ export function Library({ addTo, phase = 'main' }: { addTo?: string; phase?: Pha
             onClick={() => {
               setQuery('')
               setFilter('all')
+              setFocus('full')
             }}
           >
             Clear search and filters

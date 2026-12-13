@@ -6,10 +6,11 @@ import { href, navigate, type PlanParams } from '../app/router'
 import { useSets } from '../app/setsContext'
 import { fromPlan } from '../sets/edit'
 import { formatDose, getExercise } from '../exercises'
+import { FOCUS_LABEL } from '../exercises/focus'
 import type { Phase } from '../exercises/types'
 import { Figure } from '../figure/Figure'
 import { plannedLabel } from '../planner/history'
-import type { HistorySummary } from '../planner/plan'
+import { effectiveFocus, type HistorySummary } from '../planner/plan'
 import { ROUTINES } from '../planner/routines'
 import { useKeptPlan } from '../planner/usePlan'
 import type { Profile } from '../profile/types'
@@ -33,9 +34,12 @@ export function PlanView({
   profile: Profile | null
   history: HistorySummary | null
 }) {
-  const kept = useKeptPlan(params.routine, params.minutes, profile, history)
+  const focus = effectiveFocus({ routine: params.routine, focus: params.focus })
+  const kept = useKeptPlan(params.routine, params.minutes, focus, profile, history)
   const { viewed } = usePlans()
   const routine = ROUTINES[params.routine]
+  /** "Strength keeper · Core": the session type, and the focus when there is one. */
+  const title = focus === 'full' ? routine.name : `${routine.name} · ${FOCUS_LABEL[focus]}`
   const ready = kept.status === 'ready'
   const keptId = ready ? kept.plan.id : null
   // Remember when it was last looked at, so Today offers the latest (once per visit).
@@ -101,7 +105,7 @@ export function PlanView({
     <main className="screen">
       {back}
       <header className="stack-sm">
-        <p className="muted">{routine.name}</p>
+        <p className="muted">{title}</p>
         <h1>Your {minutes}-minute session</h1>
         {planned && <p className="muted small">{planned}</p>}
         {plan.shortOfTime && (
@@ -179,7 +183,7 @@ export function PlanView({
           <button
             type="button"
             className="btn btn--outline"
-            onClick={() => setSaving(`${routine.name}, ${dayFormat.format(new Date())}`)}
+            onClick={() => setSaving(`${title}, ${dayFormat.format(new Date())}`)}
           >
             Save as set
           </button>
@@ -188,7 +192,7 @@ export function PlanView({
             className="rename"
             onSubmit={(e) => {
               e.preventDefault()
-              const name = saving.trim().slice(0, 60) || routine.name
+              const name = saving.trim().slice(0, 60) || title.slice(0, 60)
               const id = create(name, fromPlan(plan.items), `plan:${params.routine}`)
               setSaving(null)
               navigate({ name: 'set', id })

@@ -20,6 +20,7 @@ import { ScheduleItemForm } from '../screens/ScheduleItemForm'
 import { reviewEnabled } from '../screens/reviewEnabled'
 import { Setup } from '../screens/Setup'
 import { SetView } from '../screens/SetView'
+import { Starters } from '../screens/Starters'
 import { Songs } from '../screens/Songs'
 import { Today } from '../screens/Today'
 import { setAudioWanted } from '../sound/engine'
@@ -83,6 +84,9 @@ export function Shell({ user, record }: { user: SessionUser; record: UserRecord 
       break
     case 'set':
       screen = <SetView id={effective.id} profile={plannerProfile} />
+      break
+    case 'starters':
+      screen = <Starters profile={plannerProfile} />
       break
     case 'player':
       if (effective.routine.startsWith('set:')) {

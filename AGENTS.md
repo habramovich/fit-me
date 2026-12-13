@@ -30,7 +30,9 @@ local work uses the emulators with project `demo-fitme`.
 - `src/auth/`: session state machine (pure, tested), `useSession` hook, sign-in helpers
 - `src/app/`: shell, hash router, tab bar, marks, sets and kept-plans providers
 - `src/exercises/`: content model (`types.ts`), one module per exercise in `data/`, index,
-  sample routine; `exercises.test.ts` validates every exercise
+  sample routine; `exercises.test.ts` validates every exercise; `focus.ts` (013): the eight focuses
+  and `focusFit`, derived from body areas, technique and tags (primary area first), never tagged
+  by hand
 - `src/figure/`: pure geometry (`geometry.ts`, tested) and the `<Figure>` SVG renderer; the
   optional pose strip (`PoseStrip.tsx`, `<Figure frame={i}>`, shown per the `showPoses` profile
   choice via `poses.ts`). The full figure keeps fixed-height breath and caption rows so the
@@ -38,7 +40,8 @@ local work uses the emulators with project `demo-fitme`.
 - `src/sets/`: pure set editing (`edit.ts`: order, parts, and the person's own reps, sets and
   seconds per item, 011; tested), `setMinutes`, and `freshen.ts` (012: "Try something new"
   suggestions that add or replace exercises while keeping a set balanced; reuses the planner's
-  rules, pure and tested). Its panel is `src/screens/FreshenPanel.tsx`
+  rules, pure and tested). Its panel is `src/screens/FreshenPanel.tsx`; `starters.ts` (013): the
+  eight ready-made starter sets, validated by `starters.test.ts`; screen `src/screens/Starters.tsx`
 - `src/planner/`: pure planner (`plan.ts`: make, swap, repair; tested), `useKeptPlan`
 - `src/player/`: pure player machine (tested; a timed exercise starts with a 5 s `getReady`
   phase, 011), `usePlayer`, wake lock, player screen
@@ -100,6 +103,9 @@ local work uses the emulators with project `demo-fitme`.
 - On Windows, run Vitest from PowerShell (`C:\…` path). From Git Bash (`c:\…`) Vitest loads
   twice and every suite fails with "failed to find the current suite".
 - Figure coordinates are easy to get subtly wrong; always look at the rendered keyframes.
+- Anything seeded by the day (plans, "Try something new" suggestions) makes a test pass on some
+  dates and fail on others. Pin `Date` (`vi.useFakeTimers({ toFake: ['Date'] })`) or sweep many
+  days; CI runs on a different date than your machine.
 - A plan the person has seen is stored (`users/{uid}/plans`), never re-derived: the planner's
   output depends on the date and history, so re-running it changes the session.
 - The planner waits for the real profile and marks: defaults can make kept items look unfit.
