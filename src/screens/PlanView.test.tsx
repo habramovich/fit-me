@@ -6,6 +6,7 @@ import { PlansProvider } from '../app/plans'
 import { ScheduleContext, type ScheduleValue } from '../app/scheduleContext'
 import type { KeptPlan } from '../data/repo/plans'
 import type { Marks } from '../data/repo/marks'
+import type { Focus } from '../exercises/focus'
 import { EMPTY_HISTORY, type KeptItem } from '../planner/plan'
 import { DEFAULT_PROFILE } from '../profile/types'
 import { PlanView } from './PlanView'
@@ -31,7 +32,8 @@ const repo = vi.hoisted(() => ({
   updatePlanItems: vi.fn(),
   markPlanViewed: vi.fn(),
   markPlanUsed: vi.fn(),
-  planId: (routine: string, minutes: number) => `${routine}-${minutes}`,
+  planId: (routine: string, minutes: number, focus = 'full') =>
+    focus === 'full' ? `${routine}-${minutes}` : `${routine}-${minutes}-${focus}`,
 }))
 vi.mock('../data/repo/plans', () => repo)
 
@@ -44,10 +46,11 @@ const profile = {
 const noSchedule: Partial<ScheduleValue> = { items: [], attendance: [] }
 
 function renderPlan(
-  routine: 'calm' | 'cardio',
+  routine: 'calm' | 'cardio' | 'strength',
   history: typeof EMPTY_HISTORY | null = EMPTY_HISTORY,
   over: Partial<typeof profile> = {},
   schedule: Partial<ScheduleValue> = noSchedule,
+  focus?: Focus,
 ) {
   const value: ScheduleValue = {
     uid: 'u1',
@@ -65,7 +68,7 @@ function renderPlan(
       <PlansProvider uid="u1">
         <ScheduleContext.Provider value={value}>
           <PlanView
-            params={{ routine, minutes: 15 }}
+            params={{ routine, minutes: 15, ...(focus ? { focus } : {}) }}
             profile={{ ...profile, ...over }}
             history={history}
           />
@@ -89,6 +92,7 @@ const keptCalm = (): KeptPlan => ({
   id: 'calm-15',
   routine: 'calm',
   minutes: 15,
+  focus: 'full',
   generation: 2,
   items: [
     item('cat-cow', 'warmup'),
@@ -112,6 +116,36 @@ afterEach(() => {
   state.marks = {}
   state.plans = []
   vi.clearAllMocks()
+})
+
+describe('PlanView with a focus (013)', () => {
+  it('makes and keeps a plan per focus, and shows the focus', async () => {
+    renderPlan('strength', EMPTY_HISTORY, {}, noSchedule, 'core')
+    expect(await screen.findByRole('heading', { name: /-minute session/ })).toBeInTheDocument()
+    expect(screen.getByText('Strength keeper · Core')).toBeInTheDocument()
+    expect(repo.getPlan).toHaveBeenCalledWith('u1', 'strength-15-core')
+    expect(repo.savePlan.mock.calls[0][1]).toMatchObject({
+      id: 'strength-15-core',
+      routine: 'strength',
+      focus: 'core',
+    })
+    expect(screen.getAllByText(/Today’s focus: core|Today's focus: core/).length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: /Start/ }).getAttribute('href')).toContain('f=core')
+  })
+
+  it('suggests a set name that includes the focus', async () => {
+    renderPlan('strength', EMPTY_HISTORY, {}, noSchedule, 'legs')
+    await userEvent.click(await screen.findByRole('button', { name: 'Save as set' }))
+    const name = screen.getByLabelText<HTMLInputElement>('Name for this set')
+    expect(name.value).toContain('Strength keeper · Legs & glutes')
+  })
+
+  it('shows no focus for Full body', async () => {
+    renderPlan('strength')
+    await screen.findByRole('heading', { name: /-minute session/ })
+    expect(screen.queryByText(/Strength keeper ·/)).toBeNull()
+    expect(repo.getPlan).toHaveBeenCalledWith('u1', 'strength-15')
+  })
 })
 
 describe('PlanView', () => {

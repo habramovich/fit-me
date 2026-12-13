@@ -1,7 +1,9 @@
 // Today with a schedule (010 US2): the card and the planned preselection.
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { PlansContext, type PlansValue } from '../app/plansContext'
+import type { KeptPlan } from '../data/repo/plans'
 import { routineForTime } from '../planner/routines'
 import { DEFAULT_PROFILE } from '../profile/types'
 import type { TodaySchedule } from '../schedule/useToday'
@@ -79,5 +81,104 @@ describe('Today with a schedule', () => {
       'aria-pressed',
       'true',
     )
+  })
+})
+
+describe('Today: focus and starter sets (013)', () => {
+  const focusGroup = () => screen.getByRole('group', { name: 'Focus' })
+  const chip = (name: string) => within(focusGroup()).getByRole('button', { name })
+
+  it('offers the eight focuses with Full body selected, hidden for Cardio', async () => {
+    state.value = schedule([])
+    renderToday()
+    expect(within(focusGroup()).getAllByRole('button')).toHaveLength(8)
+    expect(chip('Full body')).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('button', { name: /Cardio/ }))
+    expect(screen.queryByRole('group', { name: 'Focus' })).toBeNull()
+  })
+
+  it('plans with the chosen focus, and says so on the button', async () => {
+    state.value = schedule([])
+    renderToday()
+    expect(screen.getByRole('link', { name: /Plan my 15-minute calm morning$/ })).toHaveAttribute(
+      'href',
+      '#/plan?r=calm&m=15',
+    )
+    await userEvent.click(chip('Core'))
+    expect(chip('Core')).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      screen.getByRole('link', { name: 'Plan my 15-minute calm morning for core' }),
+    ).toHaveAttribute('href', '#/plan?r=calm&m=15&f=core')
+    await userEvent.click(chip('Mobility & stretching'))
+    expect(screen.getByRole('link', { name: /for mobility & stretching$/ })).toHaveAttribute(
+      'href',
+      '#/plan?r=calm&m=15&f=mobility',
+    )
+  })
+
+  it('keeps the focus when the session type or the time changes, and drops it for Cardio', async () => {
+    state.value = schedule([])
+    renderToday()
+    await userEvent.click(chip('Back'))
+    await userEvent.click(screen.getByRole('button', { name: /Strength keeper/ }))
+    expect(chip('Back')).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('button', { name: '30 min' }))
+    expect(chip('Back')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('link', { name: /for back$/ })).toHaveAttribute(
+      'href',
+      '#/plan?r=strength&m=30&f=back',
+    )
+    await userEvent.click(screen.getByRole('button', { name: /Cardio/ }))
+    expect(
+      screen.getByRole('link', { name: /Plan my .* cardio$/ }).getAttribute('href'),
+    ).not.toContain('f=')
+    await userEvent.click(screen.getByRole('button', { name: /Strength keeper/ }))
+    expect(chip('Back')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows the focus on the planned session and keeps it in the links', () => {
+    state.value = schedule([])
+    const plan: KeptPlan = {
+      id: 'strength-20-core',
+      routine: 'strength',
+      minutes: 20,
+      focus: 'core',
+      generation: 0,
+      items: [],
+      notes: [],
+      shortOfTime: false,
+      plannedAt: NOW,
+      viewedAt: NOW,
+      usedAt: null,
+      sessionId: null,
+    }
+    const value: PlansValue = {
+      uid: 'u',
+      plans: [plan],
+      latestUnused: plan,
+      put: () => {},
+      setItems: () => {},
+      viewed: () => {},
+    }
+    render(
+      <PlansContext.Provider value={value}>
+        <Today name="Ann" profile={DEFAULT_PROFILE} />
+      </PlansContext.Provider>,
+    )
+    expect(screen.getByText(/Strength keeper · Core · 20 min/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Start' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('f=core'),
+    )
+    expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute(
+      'href',
+      '#/plan?r=strength&m=20&f=core',
+    )
+  })
+
+  it('links to the starter sets', () => {
+    state.value = schedule([])
+    renderToday()
+    expect(screen.getByRole('link', { name: 'Starter sets' })).toHaveAttribute('href', '#/starters')
   })
 })

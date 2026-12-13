@@ -332,6 +332,20 @@ describe('kept plans (006 rows 36–40)', () => {
     await assertSucceeds(deleteDoc(ref()))
   })
 
+  it('36a. a plan may carry a known focus (013), or none as before', async () => {
+    await assertSucceeds(setDoc(ref(), kept({ focus: 'core' })))
+    await assertSucceeds(updateDoc(ref(), { notes: ['a note'] }))
+    await assertSucceeds(setDoc(ref(), kept({ focus: 'mobility' })))
+    await assertSucceeds(setDoc(ref(), kept({ focus: 'full' })))
+    await assertSucceeds(setDoc(ref(), kept()))
+  })
+
+  it('36b. a plan with an unknown focus is refused', async () => {
+    await assertFails(setDoc(ref(), kept({ focus: 'hips' })))
+    await assertFails(setDoc(ref(), kept({ focus: 3 })))
+    await assertFails(setDoc(ref(), kept({ focus: null })))
+  })
+
   it('37. items must be a list of 1–40', async () => {
     await assertFails(setDoc(ref(), kept({ items: 'cat-cow' })))
     await assertFails(setDoc(ref(), kept({ items: [] })))

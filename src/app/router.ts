@@ -1,5 +1,6 @@
 // Minimal hash routing (research R8): #/today, #/library, #/library/<id>, #/plan?…, #/player?…
 import { useEffect, useState } from 'react'
+import { isFocus, type Focus } from '../exercises/focus'
 import type { Phase } from '../exercises/types'
 import type { RoutineId } from '../profile/types'
 
@@ -7,6 +8,8 @@ import type { RoutineId } from '../profile/types'
 export interface PlanParams {
   routine: RoutineId
   minutes: number
+  /** A body focus (013); absent means Full body. */
+  focus?: Focus
 }
 
 export type Route =
@@ -17,6 +20,7 @@ export type Route =
   | { name: 'plan'; plan: PlanParams }
   | { name: 'player'; routine: string; version?: string; plan?: PlanParams }
   | { name: 'setup'; step: number }
+  | { name: 'starters' }
   | { name: 'schedule' }
   | { name: 'scheduleItem'; id?: string; kind?: 'class' | 'home' }
   | { name: 'progress' }
@@ -30,14 +34,19 @@ const ROUTINE_IDS: RoutineId[] = ['calm', 'desk', 'strength', 'weekend', 'cardio
 // Links from before 006 may still carry `s` (shuffle) and `w` (swaps); they are ignored.
 function parsePlan(params: URLSearchParams): PlanParams {
   const r = params.get('r') as RoutineId | null
+  const f = params.get('f')
   return {
     routine: r && ROUTINE_IDS.includes(r) ? r : 'calm',
     minutes: Math.min(90, Math.max(5, Number(params.get('m')) || 15)),
+    // Full body is the absence of a focus, so it is never written to links.
+    ...(isFocus(f) && f !== 'full' ? { focus: f } : {}),
   }
 }
 
 function planQuery(p: PlanParams): URLSearchParams {
-  return new URLSearchParams({ r: p.routine, m: String(p.minutes) })
+  const q = new URLSearchParams({ r: p.routine, m: String(p.minutes) })
+  if (p.focus && p.focus !== 'full') q.set('f', p.focus)
+  return q
 }
 
 export function parseRoute(hash: string): Route {
@@ -80,6 +89,7 @@ export function parseRoute(hash: string): Route {
       }
       if (parts[1]) return { name: 'scheduleItem', id: decodeURIComponent(parts[1]) }
       return { name: 'schedule' }
+    case 'starters':
     case 'progress':
     case 'profile':
     case 'songs':

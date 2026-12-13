@@ -1188,3 +1188,23 @@
   font-weight: 600;
   color: var(--accent);
 }
+
+/* Starter sets (013) */
+.starter-list > li {
+  display: block;
+}
+.starter__note {
+  color: var(--warm);
+  font-weight: 600;
+}
+.starter__parts {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.starter__parts dt {
+  font-weight: 600;
+}
+.starter__parts dd {
+  margin: 0;
+}
