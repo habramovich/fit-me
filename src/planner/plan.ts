@@ -7,6 +7,7 @@ import {
   type BodyArea,
   type Dose,
   type Exercise,
+  type Level,
   type Phase,
   type Technique,
   type Version,
@@ -122,7 +123,12 @@ function equipmentOf(e: Exercise, v: Version) {
   return v.equipment ?? e.equipment
 }
 
-/** Picks the version for this person and routine, or null if none fits. */
+const LEVEL_RANK: Record<Level, number> = { beginner: 0, intermediate: 1, advanced: 2 }
+
+/**
+ * Picks the version for this person and routine, or null if none fits. A go-easy area, or an
+ * exercise above the person's level, prefers the easier version (012).
+ */
 export function chooseVersion(
   e: Exercise,
   profile: Profile,
@@ -130,7 +136,8 @@ export function chooseVersion(
 ): VersionKey | null {
   const goEasy = e.loadsAreas.some((a) => profile.goEasyAreas.includes(a))
   let preferred: VersionKey[]
-  if (goEasy) preferred = ['easier', 'standard']
+  const aboveLevel = LEVEL_RANK[e.level] > LEVEL_RANK[profile.level]
+  if (goEasy || aboveLevel) preferred = ['easier', 'standard']
   else if (profile.level === 'advanced') preferred = ['harder', 'standard', 'easier']
   else preferred = ['standard', 'easier', 'harder']
   // Cardio below advanced: low-impact only when there is a choice (FR-009), keeping the usual

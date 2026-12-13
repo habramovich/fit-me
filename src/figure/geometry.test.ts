@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { FigureSpec, Limbs, Pose } from '../exercises/types'
 import {
   arrowPaths,
+  BELL_REACH,
+  bellAt,
   breathFor,
   face,
   facingFor,
@@ -291,5 +293,42 @@ describe('limbSegments', () => {
     const left = segs.find((s) => s.side === 'F' && s.part === 'upperArm')!
     expect(right.x1).toBeLessThan(A.sh[0])
     expect(left.x1).toBeGreaterThan(A.sh[0])
+  })
+})
+
+describe('bellAt (012)', () => {
+  // A: near wrist (10, 120) under its elbow (10, 100); far wrist (20, 120) under its elbow (20, 100).
+  it('hangs the bell below the near hand', () => {
+    const { handle, body } = bellAt(A, { hand: 'N', hang: 'down' })
+    expect(handle).toEqual([10, 120])
+    expect(body).toEqual([10, 120 + BELL_REACH])
+  })
+
+  it('uses the far hand for F', () => {
+    expect(bellAt(A, { hand: 'F', hang: 'down' }).handle).toEqual([20, 120])
+  })
+
+  it('holds a bell in both hands at the midpoint of the wrists', () => {
+    const { handle, body } = bellAt(A, { hand: 'both', hang: 'down' })
+    expect(handle).toEqual([15, 120])
+    expect(body).toEqual([15, 120 + BELL_REACH])
+  })
+
+  it('continues along the forearm for hang "arm"', () => {
+    // The forearm points down (elbow above wrist), so the bell body is straight below it.
+    const down = bellAt(A, { hand: 'N', hang: 'arm' })
+    expect(down.body[0]).toBeCloseTo(10)
+    expect(down.body[1]).toBeCloseTo(120 + BELL_REACH)
+    // A forearm pointing straight up puts the body above the wrist.
+    const up: Pose = { ...A, N: { ...A.N, el: [10, 140], wr: [10, 120] } }
+    const above = bellAt(up, { hand: 'N', hang: 'arm' })
+    expect(above.body[0]).toBeCloseTo(10)
+    expect(above.body[1]).toBeCloseTo(120 - BELL_REACH)
+  })
+
+  it('does not divide by zero when the elbow and wrist coincide', () => {
+    const same: Pose = { ...A, N: { ...A.N, el: [10, 120], wr: [10, 120] } }
+    const { body } = bellAt(same, { hand: 'N', hang: 'arm' })
+    expect(Number.isFinite(body[0]) && Number.isFinite(body[1])).toBe(true)
   })
 })

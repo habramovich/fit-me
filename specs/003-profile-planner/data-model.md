@@ -14,7 +14,7 @@
 | `avoidAreas` | `BodyArea[]` | [] |
 | `techniques` | `Record<Technique, 'none' \| 'some' \| 'lots'>` | all `some` |
 | `level` | `'beginner' \| 'intermediate' \| 'advanced'` | beginner |
-| `equipment` | `('mat' \| 'chair' \| 'wall' \| 'band')[]` | mat, chair, wall |
+| `equipment` | `('mat' \| 'chair' \| 'wall' \| 'band' \| 'kettlebell')[]` | mat, chair, wall |
 | `tryNew` | `'favourites' \| 'mix' \| 'new'` | mix |
 | `routineMinutes` | `Record<RoutineId, number>` | calm 15, desk 5, strength 20, weekend 35, cardio 15 |
 

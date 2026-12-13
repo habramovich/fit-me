@@ -57,7 +57,7 @@ export const BODY_AREA_LABEL: Record<BodyArea, string> = {
   heart: 'heart rate',
 }
 
-export type Equipment = 'none' | 'mat' | 'chair' | 'wall' | 'band'
+export type Equipment = 'none' | 'mat' | 'chair' | 'wall' | 'band' | 'kettlebell'
 export type Position = 'standing' | 'seated' | 'kneeling' | 'lying'
 export type Intensity = 'gentle' | 'moderate' | 'vigorous'
 /** Extra traits the planner looks for. */
@@ -139,6 +139,12 @@ export interface Props {
   wall?: number
   /** Chair seen from the front: seat edge at height y from x1 to x2, with legs to the floor. */
   seat?: [y: number, x1: number, x2: number]
+  /**
+   * A kettlebell held in the hand(s), drawn at the wrist(s) in every pose (012). `hand`: which
+   * hand holds it (`both` = at the midpoint of the wrists). `hang`: `down` = the body of the bell
+   * hangs straight below the hand; `arm` = it continues along the forearm, elbow to wrist.
+   */
+  bell?: { hand: 'N' | 'F' | 'both'; hang: 'down' | 'arm' }
 }
 
 /**

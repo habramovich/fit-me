@@ -173,7 +173,7 @@ confirm each batch was approved by the owner before release.
 **Exercise library**
 
 - **FR-001**: Each exercise MUST have: name, technique (yoga, tai chi, strength, mobility or
-  cardio), body areas worked, body areas loaded, equipment (none, mat, chair, wall or band), level
+  cardio), body areas worked, body areas loaded, equipment (none, mat, chair, wall, band or kettlebell), level
   (beginner, intermediate, advanced), suitable phases (warm-up, main, cool-down), a default dose,
   numbered how-to steps, breathing guidance, and an animated illustration.
 - **FR-002**: A dose MUST be either reps with a number of sets, or a time (a hold, or continuous

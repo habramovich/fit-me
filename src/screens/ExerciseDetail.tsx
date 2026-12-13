@@ -23,6 +23,7 @@ const EQUIPMENT_LABEL = {
   chair: 'Chair',
   wall: 'Wall',
   band: 'Resistance band',
+  kettlebell: 'Kettlebell',
 }
 
 const PHASE_LABEL: Record<Phase, string> = {

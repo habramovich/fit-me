@@ -191,6 +191,63 @@ describe('helpers', () => {
   })
 })
 
+describe('batch 8 (012)', () => {
+  it('brings the library to 87 exercises, twelve of them new', () => {
+    expect(allExercises).toHaveLength(87)
+    expect(
+      allExercises
+        .filter((e) => e.batch === 8)
+        .map((e) => e.id)
+        .sort(),
+    ).toEqual([
+      'chair-dip',
+      'goblet-squat',
+      'kettlebell-curl',
+      'kettlebell-deadlift',
+      'kettlebell-halo',
+      'kettlebell-press',
+      'kettlebell-row',
+      'kettlebell-swing',
+      'plank',
+      'push-up',
+      'side-plank',
+      'wrist-warm-up',
+    ])
+  })
+
+  it('keeps levels as designed: only push-up and swing are above beginner', () => {
+    const level = (id: string) => getExercise(id)!.level
+    expect(level('push-up')).toBe('intermediate')
+    expect(level('kettlebell-swing')).toBe('intermediate')
+    for (const e of allExercises.filter((x) => x.batch < 8)) expect(e.level).toBe('beginner')
+  })
+})
+
+describe('kettlebell exercises (012)', () => {
+  const versions = (e: Exercise) => [e.standard, e.easier, e.harder].filter(Boolean) as Version[]
+  const needsBell = (e: Exercise, v: Version) => (v.equipment ?? e.equipment).includes('kettlebell')
+
+  it('needs a kettlebell in every version of a kettlebell exercise', () => {
+    const bell = allExercises.filter((e) => versions(e).some((v) => needsBell(e, v)))
+    expect(bell.map((e) => e.id).sort()).toEqual([
+      'goblet-squat',
+      'kettlebell-curl',
+      'kettlebell-deadlift',
+      'kettlebell-halo',
+      'kettlebell-press',
+      'kettlebell-row',
+      'kettlebell-swing',
+    ])
+    for (const e of bell) for (const v of versions(e)) expect(needsBell(e, v), e.id).toBe(true)
+  })
+
+  it('draws the bell in every version of a kettlebell exercise', () => {
+    for (const e of allExercises.filter((x) => versions(x).some((v) => needsBell(x, v)))) {
+      for (const v of versions(e)) expect(v.figure.props?.bell, e.id).toBeDefined()
+    }
+  })
+})
+
 describe('Stretching and Mobility (011 US4)', () => {
   const ids = (t: Exercise['technique']) =>
     allExercises
@@ -218,6 +275,7 @@ describe('Stretching and Mobility (011 US4)', () => {
       'chest-opener',
       'chin-tucks',
       'hip-circles',
+      'kettlebell-halo',
       'pelvic-tilts',
       'seated-side-bend',
       'shoulder-rolls',
@@ -225,6 +283,7 @@ describe('Stretching and Mobility (011 US4)', () => {
       'standing-torso-twist',
       'wall-angels',
       'windshield-wipers',
+      'wrist-warm-up',
     ])
   })
 })

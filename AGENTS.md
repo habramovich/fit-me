@@ -53,13 +53,20 @@ local work uses the emulators with project `demo-fitme`.
 
 ## Adding exercises
 
-1. One file in `src/exercises/data/<id>.ts`, registered in `src/exercises/index.ts`, with the
-   next `batch` number. Follow an existing file of the same view (side or front). Technique:
-   held stretches are `stretching`, joints moved through their range are `mobility` (011).
+1. One file in `src/exercises/data/<id>.ts`, registered at the **end** of `allExercises` in
+   `src/exercises/index.ts` (the planner's seeded variety is drawn per exercise in list order, so
+   appending keeps existing plans unchanged), with the next `batch` number. Follow an existing file
+   of the same view (side or front). Technique: held stretches are `stretching`, joints moved
+   through their range are `mobility` (011). List the primary area first in `worksAreas`: the
+   focus feature relies on it. `level` is used (012): a plan gives the `easier` version when the
+   exercise's level is above the person's.
 2. Figure box is 250 × 180, mat top at y = 152. Side view: head left by default; `N` = near side
    (drawn dark, in front), `F` = far side (light, behind). Front view: `N` = the figure's right,
    drawn on the viewer's left. Keep limb lengths roughly constant between keyframes (thigh ≈ 42,
-   shin ≈ 42, upper arm ≈ 30, forearm ≈ 28).
+   shin ≈ 42, upper arm ≈ 30, forearm ≈ 28). A held kettlebell is `props.bell` (`hand` N, F or
+   both; `hang` down or along the arm), drawn at the wrist(s) in every pose; every version of a
+   kettlebell exercise lists `kettlebell` in its equipment (012,
+   `specs/012-strength-batch/contracts/exercise-content.md`).
 3. Every transition needs a label and arrows (a two-pose figure may give only the outward
    arrows; the return reverses them). Repeated movements in side view need `breath` per
    transition. Doses need a target inside the recommended range. Cardio needs a `lowImpact`

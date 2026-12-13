@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SetsContext, type SetsValue } from '../app/setsContext'
 import type { SavedSet } from '../data/repo/sets'
 import { allExercises, getExercise } from '../exercises'
@@ -209,6 +209,16 @@ const card = (s: Suggestion) => screen.getByRole('article', { name: changeText(s
 const accept = (s: Suggestion) => (s.change.kind === 'add' ? 'Add' : 'Replace')
 
 describe('SetView: Try something new (012)', () => {
+  // The suggestions depend on the date. On some days the first Replace overlaps the first Add, so
+  // accepting the Add drops the Replace card and the test below can't click it. Pin the day.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-21T12:00:00'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('waits for the profile', () => {
     renderSet({}, null)
     expect(screen.getByRole('button', { name: 'Loading your profile…' })).toBeDisabled()
