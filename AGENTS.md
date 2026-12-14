@@ -43,8 +43,12 @@ local work uses the emulators with project `demo-fitme`.
   rules, pure and tested). Its panel is `src/screens/FreshenPanel.tsx`; `starters.ts` (013): the
   eight ready-made starter sets, validated by `starters.test.ts`; screen `src/screens/Starters.tsx`
 - `src/planner/`: pure planner (`plan.ts`: make, swap, repair; tested), `useKeptPlan`
-- `src/player/`: pure player machine (tested; a timed exercise starts with a 5 s `getReady`
-  phase, 011), `usePlayer`, wake lock, player screen
+- `src/player/`: pure player machine (tested; 014: every exercise opens on a `ready` view that
+  waits for Start and counts no session time, a timed one then counts in 3-2-1, a rep exercise ends
+  with one Done, and the rating is asked only for exercises never finished before unless the
+  profile's `askRating` is `all`), `usePlayer` (reads past sessions once for that), wake lock,
+  player screen (the cues and range sit behind How to; the figure is what shrinks on a short
+  screen)
 - `src/sound/`: session music and cues (009): pure mood, composer and cue rules (tested), the
   Web Audio engine (checked by ear), song ideas; `src/player/useSessionSound.ts` drives them
 - `src/schedule/`: Schedule (010): pure week rules (occurrences, today's entries, planned

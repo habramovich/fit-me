@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMarks } from '../app/marksContext'
 import type { PlanParams } from '../app/router'
-import { formatRange, getExercise, paceOf } from '../exercises'
-import type { PlayItem } from './machine'
+import {
+  EXERCISE_EQUIPMENT_LABEL,
+  equipmentOf,
+  formatRange,
+  getExercise,
+  paceOf,
+} from '../exercises'
+import type { PlayerEvent, PlayItem } from './machine'
 import { estimateMinutes, sampleRoutine, singleRoutine } from '../exercises/sample'
-import type { Phase, VersionKey } from '../exercises/types'
+import type { Dose, Phase, VersionKey } from '../exercises/types'
+import type { AskRating } from '../profile/types'
 import { Figure } from '../figure/Figure'
 import { PoseStripIfShown, PosesToggle } from '../figure/PoseStrip'
 import { usePosesPref } from '../figure/poses'
@@ -23,6 +30,17 @@ const PHASE_LABEL: Record<Phase, string> = {
   cooldown: 'Cool-down',
 }
 
+/** The whole amount of a rep exercise, e.g. "reps per side · 2 sets" (014). */
+function amountLine(dose: Dose): string {
+  if (dose.kind !== 'reps') return ''
+  return [
+    `reps${dose.repsNote ? ` ${dose.repsNote}` : ''}${dose.perSide ? ' per side' : ''}`,
+    dose.sets > 1 ? `${dose.sets} sets` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 export function PlayerScreen({
@@ -32,6 +50,7 @@ export function PlayerScreen({
   setItems,
   planId,
   uid,
+  askRating = 'new',
 }: {
   routine: string
   version?: string
@@ -41,6 +60,8 @@ export function PlayerScreen({
   /** The kept plan being played, marked used on the first exercise done (spec 006 FR-004). */
   planId?: string
   uid: string
+  /** Ask how it went after new exercises only (default) or after every one (014). */
+  askRating?: AskRating
 }) {
   const { marks, setMark } = useMarks()
   /** "… won't be suggested again", shown for a few seconds after Skip next time. */
@@ -59,7 +80,7 @@ export function PlayerScreen({
   })
   const sessionRoutine = routine === 'plan' && plan ? `plan:${plan.routine}` : routine
 
-  const { state, dispatch, wakeLock } = usePlayer(items, sessionRoutine, uid, planId)
+  const { state, dispatch, wakeLock } = usePlayer(items, sessionRoutine, uid, askRating, planId)
   // Music (009): the mood is fixed when the player opens, like the routine.
   const [mood] = useState(() => moodFor(sessionRoutine, items))
   const { music, setMusic } = useSoundPrefs()
@@ -103,26 +124,36 @@ export function PlayerScreen({
   const dose = item.dose
   const isTime = dose.kind === 'time'
 
-  // During Get ready the exercise clock shows its full time (011).
-  const getReady = state.phase === 'getReady'
-  const big = isTime ? clock(getReady ? dose.seconds : state.remaining) : String(dose.reps)
-  const detail = [
-    isTime
-      ? dose.perSide
-        ? 'per side'
-        : 'remaining'
-      : `reps${dose.repsNote ? ` ${dose.repsNote}` : ''}`,
-    !isTime && dose.sets > 1 ? `set ${state.set} of ${dose.sets}` : '',
-    dose.perSide ? `side ${state.side} of 2` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  const mainLabel = isTime
-    ? 'Finish early'
-    : state.set < (dose.kind === 'reps' ? dose.sets : 1)
-      ? 'Set done'
-      : 'Done'
-  const mainEvent = isTime ? ({ type: 'finishEarly' } as const) : ({ type: 'setDone' } as const)
+  const ready = state.phase === 'ready'
+  const countdown = state.phase === 'countdown'
+  // On the ready view the clock shows its full time; during the 3-2-1 it shows the count (014).
+  const big = countdown
+    ? String(state.remaining)
+    : isTime
+      ? clock(ready ? dose.seconds : state.remaining)
+      : String(dose.reps)
+  const detail = countdown
+    ? 'Get ready'
+    : isTime
+      ? ready
+        ? dose.perSide
+          ? 'per side'
+          : 'total'
+        : [dose.perSide ? 'per side' : 'remaining', dose.perSide ? `side ${state.side} of 2` : '']
+            .filter(Boolean)
+            .join(' · ')
+      : amountLine(dose)
+  const equipment = equipmentOf(exercise, v).filter((q) => q !== 'none')
+  const equipmentText = equipment.length
+    ? `Needs: ${equipment.map((q) => EXERCISE_EQUIPMENT_LABEL[q]).join(', ')}`
+    : EXERCISE_EQUIPMENT_LABEL.none
+  const main: { label: string; event: PlayerEvent | null } = ready
+    ? { label: 'Start', event: { type: 'start' } }
+    : countdown
+      ? { label: 'Starting…', event: null }
+      : isTime
+        ? { label: 'Finish early', event: { type: 'finishEarly' } }
+        : { label: 'Done', event: { type: 'done' } }
 
   return (
     <main
@@ -182,7 +213,7 @@ export function PlayerScreen({
             key={`${state.index}-${state.side}`}
             spec={v.figure}
             breathing={v.breathing}
-            playing={!state.paused && state.phase === 'doing'}
+            playing={!state.paused && (state.phase === 'doing' || ready)}
             pace={paceOf(exercise, v)}
             secondsPerRep={v.secondsPerRep}
           />
@@ -192,10 +223,7 @@ export function PlayerScreen({
         <div className="player__info">
           <div className="player__title">
             <div className="stack-sm">
-              <div className="row-wrap">
-                <TechniqueTag technique={exercise.technique} />
-                <PaceTag pace={paceOf(exercise, v)} />
-              </div>
+              {ready && <p className="player__eyebrow">Ready to start?</p>}
               <h1>{exercise.name}</h1>
             </div>
             <div className="player__count" aria-live="polite">
@@ -203,16 +231,39 @@ export function PlayerScreen({
               <div className="muted small">{detail}</div>
             </div>
           </div>
-          <p className="muted small">{formatRange(dose)}</p>
-          <ul className="cues">
-            {v.cues.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-          {/* Keeps its line while not paused, so pausing moves nothing (011). */}
-          <p className="paused-note" aria-hidden={!state.paused} data-shown={state.paused}>
-            Paused
-          </p>
+          {/* One line for messages that never show together: what the exercise needs on the ready
+              view, the technique and pace while it runs, "Paused" while paused. It keeps its
+              line, so nothing moves (011, 014). */}
+          <div className="player__status">
+            <p className="small" aria-hidden={!ready} data-shown={ready}>
+              {equipmentText}
+            </p>
+            <div className="row-wrap" data-shown={!ready && !state.paused}>
+              <TechniqueTag technique={exercise.technique} />
+              <PaceTag pace={paceOf(exercise, v)} />
+            </div>
+            <p className="paused-note" aria-hidden={!state.paused} data-shown={state.paused}>
+              Paused
+            </p>
+          </div>
+          {/* Keyed by the exercise: each one starts with How to closed (014). */}
+          <HowTo key={state.index} cues={v.cues} range={formatRange(dose)}>
+            {ready && (
+              <button
+                type="button"
+                className="btn btn--link"
+                onClick={() => {
+                  setMark(exercise.id, 'notForMe')
+                  setNotice(
+                    `${exercise.name} won’t be suggested again. Undo from its page in the Library.`,
+                  )
+                  dispatch({ type: 'skip' })
+                }}
+              >
+                Not for me
+              </button>
+            )}
+          </HowTo>
           {sound.needsTap && (
             <button type="button" className="btn btn--outline" onClick={sound.retry}>
               Tap to start sound
@@ -240,6 +291,9 @@ export function PlayerScreen({
                 type="button"
                 className="round-btn round-btn--main"
                 aria-label={state.paused ? 'Resume' : 'Pause'}
+                // Nothing runs on the ready view: the button keeps its place but can't be used.
+                style={ready ? { visibility: 'hidden' } : undefined}
+                disabled={ready}
                 onClick={() => dispatch({ type: state.paused ? 'resume' : 'pause' })}
               >
                 {state.paused ? (
@@ -279,9 +333,10 @@ export function PlayerScreen({
             <button
               type="button"
               className="btn btn--primary btn--big"
-              onClick={() => dispatch(mainEvent)}
+              disabled={main.event === null}
+              onClick={() => main.event && dispatch(main.event)}
             >
-              {mainLabel}
+              {main.label}
             </button>
           </div>
         </div>
@@ -294,21 +349,6 @@ export function PlayerScreen({
             OK
           </button>
         </div>
-      )}
-
-      {getReady && (
-        <Sheet title="Get ready">
-          <p className="muted">
-            {exercise.name} starts in {state.remaining} s.
-          </p>
-          <button
-            type="button"
-            className="btn btn--primary btn--big"
-            onClick={() => dispatch({ type: 'startNow' })}
-          >
-            Start now
-          </button>
-        </Sheet>
       )}
 
       {state.phase === 'switchSide' && (
@@ -364,6 +404,48 @@ export function PlayerScreen({
         </Sheet>
       )}
     </main>
+  )
+}
+
+/** The "How to" toggle with the cues and range it opens; `children` sit beside the toggle. */
+function HowTo({
+  cues,
+  range,
+  children,
+}: {
+  cues: string[]
+  range: string
+  children?: React.ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <div className="player__tools">
+        <button
+          type="button"
+          className="btn btn--link player__howto-btn"
+          aria-expanded={open}
+          aria-controls="how-to"
+          onClick={() => setOpen((o) => !o)}
+        >
+          How to
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" data-open={open}>
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+        {children}
+      </div>
+      {open && (
+        <div id="how-to" className="player__howto">
+          <p className="muted small">{range}</p>
+          <ul className="cues">
+            {cues.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
   )
 }
 

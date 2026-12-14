@@ -73,3 +73,21 @@ describe('withDefaults: showPoses (011)', () => {
     expect(withDefaults({ showPoses: 'yes' } as unknown as Partial<Profile>).showPoses).toBe(false)
   })
 })
+
+describe('withDefaults: askRating (014)', () => {
+  it('asks after new exercises only by default', () => {
+    expect(DEFAULT_PROFILE.askRating).toBe('new')
+    expect(withDefaults(null).askRating).toBe('new')
+    expect(withDefaults({ weeklyMinutes: 60 }).askRating).toBe('new')
+  })
+
+  it('keeps a stored choice of every exercise', () => {
+    expect(withDefaults({ askRating: 'all' }).askRating).toBe('all')
+    expect(withDefaults({ askRating: 'new' }).askRating).toBe('new')
+  })
+
+  it('reads an unknown value as new exercises only', () => {
+    const stored = { askRating: 'sometimes' } as unknown as Partial<Profile>
+    expect(withDefaults(stored).askRating).toBe('new')
+  })
+})

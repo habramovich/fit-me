@@ -91,7 +91,12 @@ export function Shell({ user, record }: { user: SessionUser; record: UserRecord 
     case 'player':
       if (effective.routine.startsWith('set:')) {
         screen = (
-          <SetPlayer key={effective.routine} id={effective.routine.slice(4)} uid={user.uid} />
+          <SetPlayer
+            key={effective.routine}
+            id={effective.routine.slice(4)}
+            uid={user.uid}
+            askRating={profile.askRating}
+          />
         )
         break
       }
@@ -103,6 +108,7 @@ export function Shell({ user, record }: { user: SessionUser; record: UserRecord 
             profile={plannerProfile}
             history={history}
             uid={user.uid}
+            askRating={profile.askRating}
           />
         )
         break
@@ -114,6 +120,7 @@ export function Shell({ user, record }: { user: SessionUser; record: UserRecord 
           routine={effective.routine}
           version={effective.version}
           uid={user.uid}
+          askRating={profile.askRating}
         />
       )
       break

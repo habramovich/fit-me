@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Dose } from '../exercises/types'
 import {
-  GET_READY_SECONDS,
+  COUNTDOWN_SECONDS,
   SWITCH_SIDE_SECONDS,
+  asksRating,
   initPlayer,
   playerReducer,
   summary,
@@ -33,77 +34,82 @@ const items: PlayItem[] = [
 const run = (s: PlayerState, ...events: Parameters<typeof playerReducer>[1][]) =>
   events.reduce(playerReducer, s)
 
-/** Ends Get ready before a timed exercise (011). */
-const ready = { type: 'startNow' } as const
+const tick: Parameters<typeof playerReducer>[1] = { type: 'tick' }
+const start: Parameters<typeof playerReducer>[1] = { type: 'start' }
+const ticks = (n: number) => Array.from({ length: n }, () => tick)
+
+/** Taps Start on the ready view and, for a timed exercise, lets the 3-2-1 run out (014). */
+const begin = (s: PlayerState): PlayerState => {
+  const started = run(s, start)
+  return started.phase === 'countdown' ? run(started, ...ticks(COUNTDOWN_SECONDS)) : started
+}
 
 describe('player machine', () => {
-  it('starts on the first exercise, set 1, side 1', () => {
+  it('starts on the ready view of the first exercise, side 1', () => {
     const s = initPlayer(items)
-    expect(s).toMatchObject({ index: 0, set: 1, side: 1, phase: 'doing', paused: false })
+    expect(s).toMatchObject({ index: 0, side: 1, phase: 'ready', paused: false, remaining: 0 })
   })
 
-  it('advances sets on Set done, then asks for a rating', () => {
-    let s = run(initPlayer(items), { type: 'setDone' })
-    expect(s).toMatchObject({ set: 2, phase: 'doing' })
-    s = run(s, { type: 'setDone' })
+  it('one Done finishes a rep exercise with several sets, then asks for a rating (014)', () => {
+    const s = run(begin(initPlayer(items)), { type: 'done' })
     expect(s.phase).toBe('rating')
   })
 
-  it('records the rating and moves on', () => {
-    const s = run(
-      initPlayer(items),
-      { type: 'setDone' },
-      { type: 'setDone' },
-      { type: 'rate', rating: 'easy' },
-    )
-    expect(s.index).toBe(1)
-    expect(s).toMatchObject({ phase: 'getReady', remaining: GET_READY_SECONDS })
-    expect(run(s, ready).remaining).toBe(3)
+  it('a per-side rep exercise ends with one Done, with no Switch sides (014)', () => {
+    const perSide: PlayItem[] = [{ exerciseId: 'a', version: 'standard', dose: reps(10, 2, true) }]
+    const s = run(begin(initPlayer(perSide)), { type: 'done' })
+    expect(s).toMatchObject({ phase: 'rating', side: 1 })
+  })
+
+  it('records the rating and moves on to the next ready view', () => {
+    const s = run(begin(initPlayer(items)), { type: 'done' }, { type: 'rate', rating: 'easy' })
+    expect(s).toMatchObject({ index: 1, phase: 'ready', remaining: 0 })
     expect(s.outcomes[0]).toEqual({ outcome: 'done', rating: 'easy' })
   })
 
   it('counts down timed exercises and asks for a rating at zero', () => {
-    let s = run(initPlayer(items), { type: 'skip' }, ready)
-    s = run(s, { type: 'tick' }, { type: 'tick' })
+    let s = begin(run(initPlayer(items), { type: 'skip' }))
+    expect(s).toMatchObject({ phase: 'doing', remaining: 3 })
+    s = run(s, tick, tick)
     expect(s.remaining).toBe(1)
-    s = run(s, { type: 'tick' })
+    s = run(s, tick)
     expect(s.phase).toBe('rating')
   })
 
   it('does not count down while paused', () => {
-    let s = run(initPlayer(items), { type: 'skip' }, ready, { type: 'pause' }, { type: 'tick' })
+    let s = run(begin(run(initPlayer(items), { type: 'skip' })), { type: 'pause' }, tick)
     expect(s.remaining).toBe(3)
-    s = run(s, { type: 'resume' }, { type: 'tick' })
+    s = run(s, { type: 'resume' }, tick)
     expect(s.remaining).toBe(2)
   })
 
-  it('pauses when the app is hidden', () => {
-    const s = run(initPlayer(items), { type: 'hidden' })
+  it('pauses when the app is hidden while an exercise runs', () => {
+    const s = run(begin(initPlayer(items)), { type: 'hidden' })
     expect(s.paused).toBe(true)
   })
 
   it('finishes timed exercises early', () => {
-    const s = run(initPlayer(items), { type: 'skip' }, ready, { type: 'finishEarly' })
+    const s = run(begin(run(initPlayer(items), { type: 'skip' })), { type: 'finishEarly' })
     expect(s.phase).toBe('rating')
   })
 
-  it('prompts a side switch for per-side exercises, then runs side 2', () => {
-    let s = run(initPlayer(items), { type: 'skip' }, { type: 'skip' }, ready)
+  it('prompts a side switch for per-side timed exercises, then runs side 2', () => {
+    let s = begin(run(initPlayer(items), { type: 'skip' }, { type: 'skip' }))
     expect(s).toMatchObject({ index: 2, side: 1, remaining: 2 })
-    s = run(s, { type: 'tick' }, { type: 'tick' })
+    s = run(s, tick, tick)
     expect(s.phase).toBe('switchSide')
     s = run(s, { type: 'continueSide' })
-    expect(s).toMatchObject({ phase: 'doing', side: 2, remaining: 2, set: 1 })
+    expect(s).toMatchObject({ phase: 'doing', side: 2, remaining: 2 })
     s = run(s, { type: 'finishEarly' })
     expect(s.phase).toBe('rating')
   })
 
   it('continues to side 2 by itself after the switch countdown', () => {
-    let s = run(initPlayer(items), { type: 'skip' }, { type: 'skip' }, ready, {
+    let s = run(begin(run(initPlayer(items), { type: 'skip' }, { type: 'skip' })), {
       type: 'finishEarly',
     })
     expect(s.phase).toBe('switchSide')
-    for (let i = 0; i < SWITCH_SIDE_SECONDS; i++) s = run(s, { type: 'tick' })
+    s = run(s, ...ticks(SWITCH_SIDE_SECONDS))
     expect(s).toMatchObject({ phase: 'doing', side: 2 })
   })
 
@@ -112,36 +118,34 @@ describe('player machine', () => {
     expect(s.outcomes[0]).toEqual({ outcome: 'skipped', rating: null })
   })
 
-  it('goes back to the start of the previous exercise; no-op on the first', () => {
+  it('goes back to the ready view of the previous exercise; no-op on the first', () => {
     expect(run(initPlayer(items), { type: 'back' }).index).toBe(0)
-    const s = run(initPlayer(items), { type: 'skip' }, { type: 'tick' }, { type: 'back' })
-    expect(s).toMatchObject({ index: 0, set: 1, phase: 'doing' })
+    const s = run(begin(run(initPlayer(items), { type: 'skip' })), tick, { type: 'back' })
+    expect(s).toMatchObject({ index: 0, phase: 'ready' })
   })
 
   it('finishes after the last exercise and summarises', () => {
     const s = run(
-      initPlayer(items),
-      { type: 'setDone' },
-      { type: 'setDone' },
+      begin(initPlayer(items)),
+      { type: 'done' },
       { type: 'rate', rating: 'right' },
       { type: 'skip' },
-      ready,
+    )
+    const last = run(
+      begin(s),
       { type: 'finishEarly' },
       { type: 'continueSide' },
-      { type: 'finishEarly' },
+      {
+        type: 'finishEarly',
+      },
       { type: 'rate', rating: 'hard' },
     )
-    expect(s.phase).toBe('finished')
-    expect(summary(s)).toEqual({ done: 2, skipped: 1, rated: 2, total: 3, minutes: 1 })
+    expect(last.phase).toBe('finished')
+    expect(summary(last)).toEqual({ done: 2, skipped: 1, rated: 2, total: 3, minutes: 1 })
   })
 
   it('records Skip next time as done without a rating (006 US3)', () => {
-    const s = run(
-      initPlayer(items),
-      { type: 'setDone' },
-      { type: 'setDone' },
-      { type: 'rate', rating: null },
-    )
+    const s = run(begin(initPlayer(items)), { type: 'done' }, { type: 'rate', rating: null })
     expect(s.outcomes[0]).toEqual({ outcome: 'done', rating: null })
     expect(s.index).toBe(1)
     expect(summary(s)).toMatchObject({ done: 1, rated: 0 })
@@ -149,78 +153,168 @@ describe('player machine', () => {
 
   it('counts active seconds only, not paused time', () => {
     const s = run(
-      initPlayer(items),
-      { type: 'tick' },
+      begin(run(initPlayer(items), { type: 'skip' })),
+      tick,
       { type: 'pause' },
-      { type: 'tick' },
+      tick,
       { type: 'resume' },
-      { type: 'tick' },
+      tick,
     )
-    expect(s.elapsed).toBe(2)
+    // 3 seconds of count-in, then 2 active seconds; the paused tick is not counted.
+    expect(s.elapsed).toBe(COUNTDOWN_SECONDS + 2)
   })
 
   it('ignores events that do not apply', () => {
-    const s = initPlayer(items)
+    const s = begin(initPlayer(items))
     expect(run(s, { type: 'rate', rating: 'easy' })).toBe(s) // not in rating phase
     expect(run(s, { type: 'finishEarly' })).toBe(s) // reps exercise
     expect(run(s, { type: 'continueSide' })).toBe(s)
+    expect(run(s, start)).toBe(s) // already started
+    const timed = begin(run(s, { type: 'skip' }))
+    expect(run(timed, { type: 'done' })).toBe(timed) // timed exercise
   })
 
-  describe('Get ready (011)', () => {
+  describe('Ready and count-in (014)', () => {
     const timedFirst: PlayItem[] = [
       { exerciseId: 'b', version: 'standard', dose: time(30) },
       { exerciseId: 'a', version: 'standard', dose: reps(10, 1) },
       { exerciseId: 'c', version: 'standard', dose: time(20, true) },
     ]
 
-    it('starts a timed first exercise with Get ready, its clock not yet running', () => {
-      const s = initPlayer(timedFirst)
-      expect(s).toMatchObject({ phase: 'getReady', remaining: GET_READY_SECONDS, index: 0 })
+    it('opens every exercise, timed or reps, on the ready view', () => {
+      let s = initPlayer(timedFirst)
+      expect(s).toMatchObject({ phase: 'ready', index: 0 })
+      s = run(s, { type: 'skip' })
+      expect(s).toMatchObject({ phase: 'ready', index: 1 })
+      s = run(s, { type: 'back' })
+      expect(s).toMatchObject({ phase: 'ready', index: 0 })
     })
 
-    it('starts the exercise clock at its full time when Get ready runs out', () => {
-      let s = initPlayer(timedFirst)
-      for (let i = 0; i < GET_READY_SECONDS - 1; i++) s = run(s, { type: 'tick' })
-      expect(s).toMatchObject({ phase: 'getReady', remaining: 1 })
-      s = run(s, { type: 'tick' })
+    it('waits on the ready view without running a clock or counting session time', () => {
+      const s = initPlayer(timedFirst)
+      expect(run(s, ...ticks(100))).toBe(s)
+      expect(run(s, ...ticks(100)).elapsed).toBe(0)
+    })
+
+    it('ignores pause, hidden, Finish early and Done on the ready view', () => {
+      const s = initPlayer(timedFirst)
+      for (const type of ['pause', 'hidden', 'finishEarly', 'done', 'continueSide'] as const)
+        expect(run(s, { type })).toBe(s)
+    })
+
+    it('counts 3-2-1 after Start, then the clock starts at its full time', () => {
+      let s = run(initPlayer(timedFirst), start)
+      expect(s).toMatchObject({ phase: 'countdown', remaining: COUNTDOWN_SECONDS })
+      s = run(s, tick, tick)
+      expect(s).toMatchObject({ phase: 'countdown', remaining: 1 })
+      s = run(s, tick)
       expect(s).toMatchObject({ phase: 'doing', remaining: 30 })
     })
 
-    it('starts at once on Start now', () => {
-      expect(run(initPlayer(timedFirst), ready)).toMatchObject({ phase: 'doing', remaining: 30 })
+    it('starts a rep exercise at once on Start', () => {
+      const s = run(initPlayer(timedFirst), { type: 'skip' }, start)
+      expect(s).toMatchObject({ phase: 'doing', index: 1 })
     })
 
-    it('ignores Finish early during Get ready', () => {
-      const s = initPlayer(timedFirst)
+    it('ignores Finish early and Done during the count-in', () => {
+      const s = run(initPlayer(timedFirst), start)
       expect(run(s, { type: 'finishEarly' })).toBe(s)
+      expect(run(s, { type: 'done' })).toBe(s)
     })
 
-    it('stops counting while paused or hidden', () => {
-      let s = run(initPlayer(timedFirst), { type: 'hidden' }, { type: 'tick' })
-      expect(s).toMatchObject({ paused: true, remaining: GET_READY_SECONDS })
-      s = run(s, { type: 'resume' }, { type: 'tick' })
-      expect(s.remaining).toBe(GET_READY_SECONDS - 1)
+    it('stops the count-in while paused or hidden', () => {
+      let s = run(initPlayer(timedFirst), start, { type: 'hidden' }, tick)
+      expect(s).toMatchObject({ paused: true, remaining: COUNTDOWN_SECONDS })
+      s = run(s, { type: 'resume' }, tick)
+      expect(s.remaining).toBe(COUNTDOWN_SECONDS - 1)
     })
 
-    it('can be skipped, and going back to a timed exercise gets ready again', () => {
-      let s = run(initPlayer(timedFirst), { type: 'skip' })
-      expect(s).toMatchObject({ index: 1, phase: 'doing' }) // reps: no Get ready
-      s = run(s, { type: 'back' })
-      expect(s).toMatchObject({ index: 0, phase: 'getReady' })
+    it('counts the count-in seconds toward session time', () => {
+      expect(run(initPlayer(timedFirst), start, tick, tick).elapsed).toBe(2)
     })
 
-    it('uses Switch sides, not Get ready, before the second side', () => {
-      let s = run(initPlayer(timedFirst), { type: 'skip' }, { type: 'skip' })
-      expect(s).toMatchObject({ index: 2, phase: 'getReady' })
-      s = run(s, ready, { type: 'finishEarly' })
+    it('uses Switch sides, not the ready view, before the second side', () => {
+      let s = begin(run(initPlayer(timedFirst), { type: 'skip' }, { type: 'skip' }))
+      s = run(s, { type: 'finishEarly' })
       expect(s.phase).toBe('switchSide')
       s = run(s, { type: 'continueSide' })
       expect(s).toMatchObject({ phase: 'doing', side: 2, remaining: 20 })
     })
+  })
 
-    it('counts Get ready seconds toward session time', () => {
-      const s = run(initPlayer(timedFirst), { type: 'tick' }, { type: 'tick' })
-      expect(s.elapsed).toBe(2)
+  describe('asking how it went (014)', () => {
+    const list: PlayItem[] = [
+      { exerciseId: 'a', version: 'standard', dose: reps(10, 1) },
+      { exerciseId: 'b', version: 'standard', dose: time(2) },
+      { exerciseId: 'a', version: 'easier', dose: reps(8, 1) },
+      { exerciseId: 'c', version: 'standard', dose: time(2, true) },
+    ]
+
+    it('asks after every exercise while the history is null', () => {
+      expect(run(begin(initPlayer(list)), { type: 'done' }).phase).toBe('rating')
+    })
+
+    it('skips the question for an exercise done before, recording done without a rating', () => {
+      const s = run(begin(initPlayer(list, ['a'])), { type: 'done' })
+      expect(s).toMatchObject({ index: 1, phase: 'ready' })
+      expect(s.outcomes[0]).toEqual({ outcome: 'done', rating: null })
+    })
+
+    it('skips the question when a known timed exercise runs out', () => {
+      let s = run(begin(initPlayer(list, ['a', 'b'])), { type: 'done' })
+      s = run(begin(s), tick, tick)
+      expect(s).toMatchObject({ index: 2, phase: 'ready' })
+      expect(s.outcomes[1]).toEqual({ outcome: 'done', rating: null })
+    })
+
+    it('asks for an exercise never done, in any version', () => {
+      const s = run(begin(initPlayer(list, ['b'])), { type: 'done' })
+      expect(s.phase).toBe('rating')
+    })
+
+    it('asks only the first time an exercise appears in the session', () => {
+      let s = run(begin(initPlayer(list, [])), { type: 'done' })
+      expect(s.phase).toBe('rating')
+      s = run(s, { type: 'rate', rating: 'right' }, { type: 'skip' })
+      s = run(begin(s), { type: 'done' })
+      expect(s).toMatchObject({ index: 3, phase: 'ready' })
+      expect(s.outcomes[2]).toEqual({ outcome: 'done', rating: null })
+    })
+
+    it('still asks when the earlier occurrence was only skipped', () => {
+      const s = run(initPlayer(list, []), { type: 'skip' }, { type: 'skip' })
+      expect(run(begin(s), { type: 'done' }).phase).toBe('rating')
+    })
+
+    it('changes behaviour when the history arrives mid-session', () => {
+      let s = run(begin(initPlayer(list)), { type: 'known', ids: ['a'] }, { type: 'done' })
+      expect(s).toMatchObject({ index: 1, phase: 'ready' })
+      s = run(begin(s), { type: 'known', ids: null }, tick, tick)
+      expect(s.phase).toBe('rating')
+    })
+
+    it('still switches sides for a known per-side timed exercise, then moves on', () => {
+      let s = begin(
+        run(initPlayer(list, ['c']), { type: 'skip' }, { type: 'skip' }, { type: 'skip' }),
+      )
+      s = run(s, { type: 'finishEarly' })
+      expect(s.phase).toBe('switchSide')
+      s = run(s, { type: 'continueSide' }, { type: 'finishEarly' })
+      expect(s.phase).toBe('finished')
+      expect(s.outcomes[3]).toEqual({ outcome: 'done', rating: null })
+    })
+
+    it('finishes the session after the last known exercise, without a question', () => {
+      const one: PlayItem[] = [{ exerciseId: 'a', version: 'standard', dose: reps(10, 1) }]
+      const s = run(begin(initPlayer(one, ['a'])), { type: 'done' })
+      expect(s.phase).toBe('finished')
+      expect(summary(s)).toMatchObject({ done: 1, rated: 0 })
+    })
+
+    it('asksRating reports the rule directly', () => {
+      expect(asksRating(begin(initPlayer(list, ['a'])))).toBe(false)
+      expect(asksRating(begin(initPlayer(list, ['x'])))).toBe(true)
+      expect(asksRating(begin(initPlayer(list, null)))).toBe(true)
     })
   })
 

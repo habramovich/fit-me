@@ -10,6 +10,7 @@ import {
   GoalsSection,
   HomeSection,
   RoutineDefaultsSection,
+  SessionSection,
   SoundSection,
   TechniquesSection,
 } from './profileSections'
@@ -50,6 +51,7 @@ export function Profile({
       <HomeSection {...props} />
       <FigureStyleSection {...props} />
       <SoundSection {...props} />
+      <SessionSection {...props} />
       <RoutineDefaultsSection {...props} />
       <AboutYouSection {...props} />
 

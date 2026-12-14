@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Dose } from '../exercises/types'
 import {
-  GET_READY_SECONDS,
+  COUNTDOWN_SECONDS,
   SWITCH_SIDE_SECONDS,
   initPlayer,
   playerReducer,
@@ -36,13 +36,28 @@ function play(doses: Dose[], events: PlayerEvent[]): (Cue | null)[] {
   })
 }
 
+const tickEvent: PlayerEvent = { type: 'tick' }
 const ticks = (n: number): PlayerEvent[] => Array.from({ length: n }, () => ({ type: 'tick' }))
-const ready: PlayerEvent = { type: 'startNow' }
+const ready: PlayerEvent = { type: 'start' }
+/** Start, then the 3-2-1 running out, before a timed exercise's clock (014). */
+const begun: PlayerEvent[] = [ready, ...ticks(COUNTDOWN_SECONDS)]
 
 describe('cueFor', () => {
-  it('ticks the last 3 seconds of a hold, then chimes', () => {
-    expect(play([time(5), reps(5, 1)], [ready, ...ticks(5)])).toEqual([
+  it('counts in with ticks after Start, then starts the clock', () => {
+    expect(play([time(5)], [ready, ...ticks(COUNTDOWN_SECONDS)])).toEqual([
+      'tick',
+      'tick',
+      'tick',
       'start',
+    ])
+  })
+
+  it('rep exercises start on Start', () => {
+    expect(play([reps(5, 1)], [ready])).toEqual(['start'])
+  })
+
+  it('ticks the last 3 seconds of a hold, then chimes', () => {
+    expect(play([time(5), reps(5, 1)], [...begun, ...ticks(5)]).slice(4)).toEqual([
       null,
       'tick',
       'tick',
@@ -52,48 +67,80 @@ describe('cueFor', () => {
   })
 
   it('plays switch, then start for the second side', () => {
-    const cues = play([time(4, true)], [ready, ...ticks(4), ...ticks(SWITCH_SIDE_SECONDS)])
-    expect(cues.slice(0, 5)).toEqual(['start', 'tick', 'tick', 'tick', 'switch'])
-    expect(cues.slice(5)).toEqual([null, null, null, null, 'start'])
+    const cues = play([time(4, true)], [...begun, ...ticks(4), ...ticks(SWITCH_SIDE_SECONDS)])
+    expect(cues.slice(4, 8)).toEqual(['tick', 'tick', 'tick', 'switch'])
+    expect(cues.slice(8)).toEqual([null, null, null, null, 'start'])
   })
 
-  it('plays start when the next exercise begins', () => {
+  it('is quiet when the next exercise appears on its ready view, and when going back', () => {
+    expect(play([reps(5, 1), reps(5, 1)], [ready, { type: 'done' }])).toEqual(['start', null])
     expect(
-      play([reps(5, 1), reps(5, 1)], [{ type: 'setDone' }, { type: 'rate', rating: 'right' }]),
-    ).toEqual([null, 'start'])
-    expect(play([reps(5, 1), reps(5, 1)], [{ type: 'skip' }])).toEqual(['start'])
+      play(
+        [reps(5, 1), reps(5, 1)],
+        [ready, { type: 'done' }, { type: 'rate', rating: 'right' }, ready],
+      ),
+    ).toEqual(['start', null, null, 'start'])
     expect(play([reps(5, 1), reps(5, 1)], [{ type: 'skip' }, { type: 'back' }])).toEqual([
-      'start',
-      'start',
-    ])
-  })
-
-  it('stays quiet while paused, between sets and at the end', () => {
-    expect(play([time(5)], [{ type: 'pause' }, ...ticks(5)])).toEqual([
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-    ])
-    expect(play([reps(5, 2)], [{ type: 'setDone' }])).toEqual([null])
-    expect(play([reps(5, 1)], [{ type: 'setDone' }, { type: 'rate', rating: 'easy' }])).toEqual([
       null,
       null,
     ])
   })
 
-  it('does not chime when the person finishes early', () => {
-    expect(play([time(30)], [ready, { type: 'finishEarly' }])).toEqual(['start', null])
+  it('chimes when a hold ends on its own, straight into the next ready view or the end', () => {
+    expect(play([time(2), reps(5, 1)], [...begun, ...ticks(2)]).slice(4)).toEqual(['tick', 'chime'])
+    expect(
+      play([time(2)], [...begun, ...ticks(2), { type: 'rate', rating: 'easy' }]).slice(4),
+    ).toEqual(['tick', 'chime', null])
   })
 
-  it('plays switch for Get ready before a timed exercise, then start (011)', () => {
-    const cues = play(
-      [reps(5, 1), time(30)],
-      [{ type: 'setDone' }, { type: 'rate', rating: 'right' }, ...ticks(GET_READY_SECONDS)],
+  it('chimes when a known hold runs out straight into the next ready view or the end', () => {
+    const run = (doses: Dose[]) => {
+      let s = initPlayer(
+        doses.map((dose, i) => ({ exerciseId: `e${i}`, version: 'standard' as const, dose })),
+        ['e0', 'e1'],
+      )
+      for (const e of [ready, ...ticks(COUNTDOWN_SECONDS), tickEvent]) s = playerReducer(s, e)
+      const next = playerReducer(s, tickEvent)
+      return { next, cue: cueFor(s, next) }
+    }
+    const toReady = run([time(2), reps(5, 1)])
+    expect(toReady.next).toMatchObject({ phase: 'ready', index: 1 })
+    expect(toReady.cue).toBe('chime')
+    const toEnd = run([time(2)])
+    expect(toEnd.next.phase).toBe('finished')
+    expect(toEnd.cue).toBe('chime')
+  })
+
+  it('stays quiet while paused and while the rating shows', () => {
+    expect(play([time(5)], [...begun, { type: 'pause' }, ...ticks(5)]).slice(4)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ])
+    expect(play([reps(5, 2)], [ready, { type: 'done' }])).toEqual(['start', null])
+    expect(play([reps(5, 1)], [ready, { type: 'done' }, { type: 'rate', rating: 'easy' }])).toEqual(
+      ['start', null, null],
     )
-    expect(cues).toEqual([null, 'switch', null, null, null, null, 'start'])
-    expect(play([reps(5, 1), time(30)], [{ type: 'skip' }, ready])).toEqual(['switch', 'start'])
+  })
+
+  it('does not chime when the person finishes early or skips', () => {
+    expect(play([time(30)], [...begun, { type: 'finishEarly' }]).slice(4)).toEqual([null])
+    expect(play([time(30), reps(5, 1)], [...begun, { type: 'skip' }]).slice(4)).toEqual([null])
+  })
+
+  it('does not chime when finishing early with one second left', () => {
+    expect(
+      play([time(2), reps(5, 1)], [...begun, tickEvent, { type: 'finishEarly' }]).slice(4),
+    ).toEqual(['tick', null])
+  })
+
+  it('plays nothing when a timed exercise’s ready view appears (014)', () => {
+    expect(
+      play([reps(5, 1), time(30)], [ready, { type: 'done' }, { type: 'rate', rating: 'right' }]),
+    ).toEqual(['start', null, null])
+    expect(play([reps(5, 1), time(30)], [{ type: 'skip' }, ready])).toEqual([null, 'tick'])
   })
 })

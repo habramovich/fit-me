@@ -87,6 +87,26 @@ export async function recentSessions(
   return snap.docs.map((d) => sessionFromData(d.id, d.data({ serverTimestamps: 'estimate' }), now))
 }
 
+/**
+ * Every exercise the person has finished (outcome done) in any session, any version (014: the
+ * rating is asked only for exercises not in this list). Read once when the player opens; served
+ * from the offline cache when offline.
+ */
+export async function doneExercises(
+  uid: string,
+  exceptSessionId?: string | null,
+): Promise<string[]> {
+  const snap = await getDocs(collection(db, 'users', uid, 'sessions'))
+  const ids = new Set<string>()
+  for (const d of snap.docs) {
+    // The session being played records its own items; the player tracks those itself.
+    if (d.id === exceptSessionId) continue
+    const items = (d.data().items as SessionItem[] | undefined) ?? []
+    for (const i of items) if (i.outcome === 'done') ids.add(i.exerciseId)
+  }
+  return [...ids]
+}
+
 /** Subscribes to sessions started since `since` (spec 010: live "done" ticks). */
 export function watchSessionsSince(
   uid: string,
