@@ -5,7 +5,7 @@ import { href, type PlanParams } from '../app/router'
 import { getExercise } from '../exercises'
 import type { HistorySummary } from '../planner/plan'
 import { useKeptPlan } from '../planner/usePlan'
-import type { Profile } from '../profile/types'
+import type { AskRating, Profile } from '../profile/types'
 import type { PlayItem } from './machine'
 import { PlayerScreen } from './PlayerScreen'
 
@@ -19,11 +19,13 @@ export function PlanPlayer({
   profile,
   history,
   uid,
+  askRating,
 }: {
   plan: PlanParams
   profile: Profile | null
   history: HistorySummary | null
   uid: string
+  askRating: AskRating
 }) {
   const [start, setStart] = useState<Start | null>(null)
   if (!start)
@@ -35,6 +37,7 @@ export function PlanPlayer({
       setItems={start.items}
       planId={start.planId}
       uid={uid}
+      askRating={askRating}
     />
   )
 }

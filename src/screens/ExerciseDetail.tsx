@@ -1,7 +1,13 @@
 import { useState } from 'react'
 import { goBack, href } from '../app/router'
 import { saveProfile } from '../data/repo/users'
-import { getExercise, formatDose, formatRange, paceOf } from '../exercises'
+import {
+  EXERCISE_EQUIPMENT_LABEL,
+  getExercise,
+  formatDose,
+  formatRange,
+  paceOf,
+} from '../exercises'
 import { BODY_AREA_LABEL, type Phase, type VersionKey } from '../exercises/types'
 import { Figure } from '../figure/Figure'
 import { PoseStripIfShown, PosesToggle } from '../figure/PoseStrip'
@@ -17,14 +23,6 @@ const VERSION_LABEL: Record<VersionKey, string> = {
   harder: 'Harder',
 }
 const LEVEL_LABEL = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' }
-const EQUIPMENT_LABEL = {
-  none: 'No equipment',
-  mat: 'Mat',
-  chair: 'Chair',
-  wall: 'Wall',
-  band: 'Resistance band',
-  kettlebell: 'Kettlebell',
-}
 
 const PHASE_LABEL: Record<Phase, string> = {
   warmup: 'Warm-up',
@@ -147,7 +145,7 @@ export function ExerciseDetail({
         </div>
         <div>
           <dt>Equipment</dt>
-          <dd>{exercise.equipment.map((q) => EQUIPMENT_LABEL[q]).join(', ')}</dd>
+          <dd>{exercise.equipment.map((q) => EXERCISE_EQUIPMENT_LABEL[q]).join(', ')}</dd>
         </div>
       </dl>
 

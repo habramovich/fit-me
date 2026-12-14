@@ -19,6 +19,7 @@ import {
   TRY_NEW_LABEL,
   type AgeRange,
   type Amount,
+  type AskRating,
   type Goal,
   type HomeEquipment,
   type Profile,
@@ -290,8 +291,8 @@ export function SoundSection({ profile, onChange }: SectionProps) {
       </div>
       <p className="muted small">
         Music suits the session: Calm for calm mornings and weekends, Steady for desk breaks and
-        strength, Upbeat for cardio. Cues chime as a countdown ends, at side switches and before the
-        next exercise.
+        strength, Upbeat for cardio. Cues count you in after Start, chime as a countdown ends, and
+        mark side switches.
       </p>
       <h3 className="small">Hear a sample</h3>
       <div className="sound-hear">
@@ -311,6 +312,34 @@ export function SoundSection({ profile, onChange }: SectionProps) {
       <a className="btn btn--outline" href="#/songs">
         Song ideas for your playlist
       </a>
+    </section>
+  )
+}
+
+const ASK_RATING: AskRating[] = ['new', 'all']
+const ASK_RATING_LABEL: Record<AskRating, string> = { new: 'New exercises', all: 'Every exercise' }
+
+/** In a session (014): when the player asks how an exercise went. */
+export function SessionSection({ profile, onChange }: SectionProps) {
+  return (
+    <section className="stack" aria-labelledby="session-h">
+      <h2 id="session-h">In a session</h2>
+      <div className="card card--list">
+        <div className="row-control">
+          <span>Ask how it went</span>
+          <Segmented
+            label="Ask how it went"
+            options={ASK_RATING}
+            labels={ASK_RATING_LABEL}
+            value={profile.askRating}
+            onChange={(v) => onChange({ askRating: v })}
+          />
+        </div>
+      </div>
+      <p className="muted small">
+        After an exercise you haven’t done before, the player asks if it was too easy, just right or
+        too hard. Your answers show in Progress.
+      </p>
     </section>
   )
 }

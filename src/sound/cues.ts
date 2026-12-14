@@ -4,18 +4,29 @@ import type { PlayerState } from '../player/machine'
 export type Cue = 'tick' | 'chime' | 'switch' | 'start'
 
 export function cueFor(prev: PlayerState, next: PlayerState): Cue | null {
-  if (next.paused || next.phase === 'finished' || prev === next) return null
+  if (next.paused || prev === next) return null
+  // A timed clock that ran out on its own chimes, whatever comes next: the rating, the next
+  // exercise's ready view, or the end of the session (014). Finishing early is the person's tap.
+  const prevItem = prev.items[prev.index]
+  if (
+    prev.phase === 'doing' &&
+    prevItem?.dose.kind === 'time' &&
+    prev.remaining === 1 &&
+    // Only a clock tick moves `elapsed`: Skip or Finish early at 1 s is the person's own tap.
+    next.elapsed === prev.elapsed + 1 &&
+    (next.phase !== 'doing' || next.index !== prev.index) &&
+    next.phase !== 'switchSide'
+  )
+    return 'chime'
+  if (next.phase === 'finished') return null
   if (next.phase === 'switchSide' && prev.phase !== 'switchSide') return 'switch'
-  // Get ready before a timed exercise (011) sounds like Switch sides.
-  if (next.phase === 'getReady' && (prev.phase !== 'getReady' || next.index !== prev.index))
-    return 'switch'
-  // A new exercise, the end of Get ready, or the second side: the exercise begins.
-  if (next.phase === 'doing' && (prev.phase !== 'doing' || next.index !== prev.index))
-    return 'start'
+  // The 3-2-1 after Start (014): a tick as it begins and on each second.
+  if (next.phase === 'countdown')
+    return prev.phase !== 'countdown' || next.remaining < prev.remaining ? 'tick' : null
+  // The exercise clock starts after the count-in, a rep exercise on Start, or the second side.
+  if (next.phase === 'doing' && prev.phase !== 'doing') return 'start'
   const timed = next.items[next.index]?.dose.kind === 'time'
   if (!timed || next.index !== prev.index) return null
-  // The countdown ran out on its own (finishing early is the person's own tap: no chime).
-  if (prev.phase === 'doing' && next.phase === 'rating' && prev.remaining === 1) return 'chime'
   if (
     prev.phase === 'doing' &&
     next.phase === 'doing' &&

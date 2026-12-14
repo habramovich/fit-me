@@ -46,7 +46,12 @@ export interface Profile {
   soundCues: boolean
   /** The still row of key poses under the figure (011); hidden by default. */
   showPoses: boolean
+  /** Ask how it went after an exercise (014): new exercises only, or every one. */
+  askRating: AskRating
 }
+
+/** When the player asks "too easy / just right / too hard" (014). */
+export type AskRating = 'new' | 'all'
 
 export const DEFAULT_PROFILE: Profile = {
   schemaVersion: PROFILE_SCHEMA_VERSION,
@@ -75,6 +80,7 @@ export const DEFAULT_PROFILE: Profile = {
   sessionMusic: false,
   soundCues: true,
   showPoses: false,
+  askRating: 'new',
 }
 
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback)
@@ -101,6 +107,8 @@ export function withDefaults(stored: Partial<Profile> | null | undefined): Profi
     sessionMusic: bool(p.sessionMusic, DEFAULT_PROFILE.sessionMusic),
     soundCues: bool(p.soundCues, DEFAULT_PROFILE.soundCues),
     showPoses: bool(p.showPoses, DEFAULT_PROFILE.showPoses),
+    // Missing or any other value reads as the default: new exercises only.
+    askRating: p.askRating === 'all' ? 'all' : 'new',
   }
 }
 

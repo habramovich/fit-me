@@ -1,15 +1,21 @@
 /* Full-screen player. Portrait: stacked. Landscape: figure beside the controls. */
 
 .player {
-  flex: 1;
+  /* Not `flex: 1`: in the shell's column that lets it grow to its content (014). */
+  flex: none;
   width: 100%;
   max-width: 64rem;
   margin: 0 auto;
-  padding: max(12px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  /* The bottom padding lives in the controls, which stay pinned if a screen is too short. */
+  padding: max(12px, env(safe-area-inset-top)) 20px 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  min-height: 100dvh;
+  /* Exactly one screen tall (014): the figure gives way, the controls stay at the bottom. */
+  height: 100dvh;
+  /* Safety net for a screen too short for everything (e.g. with the pose strip on): scroll. */
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .player__top {
@@ -47,35 +53,48 @@
 
 .player__body {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
+/*
+ * The figure card takes whatever height the rest leaves (014). Its picture has no height of its
+ * own, only a floor, so the card's minimum is its text rows plus that floor: it shrinks with a
+ * short screen or an open How to, never below that, and never overlaps what follows.
+ */
 .player__figure {
   padding: 10px 12px;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
 }
 
-/* With the pose strip on, the moving figure gives up some height so the controls stay on screen. */
-/* A phone held upright has no height to spare: the moving figure gives some up. */
-@media (orientation: portrait) and (max-height: 960px) {
-  .player--poses .player__figure > .fm-figure .fm-figure__svg {
-    max-height: 20dvh;
-  }
+.player__figure > .fm-figure {
+  flex: 1 1 auto;
+}
+
+.player__figure > .fm-figure > .fm-figure__svg {
+  flex: 1 1 0;
+  min-height: 90px;
+}
+
+.player__figure > .pose-strip,
+.player__figure > .fm-figure > .fm-figure__breath,
+.player__figure > .fm-figure > .fm-figure__label {
+  flex: none;
 }
 
 /* A tablet held upright: room for bigger poses. */
 @media (orientation: portrait) and (min-height: 961px) {
-  .player--poses .player__figure > .fm-figure .fm-figure__svg {
-    max-height: 34dvh;
-  }
   .player__figure .pose-strip--compact .fm-figure__svg {
     max-height: 130px;
   }
 }
 
 .player__info {
-  flex: 1;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -148,6 +167,13 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* Pinned to the bottom of the screen even if the rest has to scroll (014). */
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--bg);
+  padding-top: 6px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
 }
 
 .player__row {
@@ -316,4 +342,147 @@
 .music-btn--on {
   color: var(--accent);
   background: var(--accent-soft);
+}
+
+/* Ready view (014): the question above the title, and what the exercise needs. */
+.player__eyebrow {
+  margin: 0;
+  min-height: 1.75rem;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.player__ready {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.player__ready p {
+  margin: 0;
+}
+
+.round-btn:disabled {
+  cursor: default;
+}
+
+/* What the exercise needs, or "Paused": one shared line (014). */
+.player__status {
+  display: grid;
+}
+
+.player__status > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.player__status > [data-shown='false'] {
+  visibility: hidden;
+}
+
+.player__tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.player__tools .btn {
+  min-height: 36px;
+}
+
+.player__howto-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.player__howto-btn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+
+.player__howto-btn svg[data-open='true'] {
+  transform: rotate(180deg);
+}
+
+/* The cues and range: scrolls inside its space, so the controls below never move. */
+.player__howto {
+  max-height: 30dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.player__howto p {
+  margin: 0;
+}
+
+/* With the pose strip on, reading How to also drops the figure's own rows: the strip shows it. */
+.player--poses:has(#how-to) .fm-figure__breath,
+.player--poses:has(#how-to) .fm-figure__label {
+  display: none;
+}
+
+/* A short phone: tighter rows so the figure, count and controls all fit (014). */
+@media (orientation: portrait) and (max-height: 760px) {
+  .player {
+    gap: 8px;
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+  .player__body,
+  .player__info {
+    gap: 8px;
+  }
+  .player__figure {
+    padding: 8px 10px;
+  }
+  .player__big {
+    font-size: 2.25rem;
+  }
+  .player__title h1 {
+    font-size: 1.2rem;
+  }
+  .player__controls {
+    gap: 8px;
+    padding-top: 4px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .player__controls .btn--big {
+    min-height: 52px;
+  }
+  .player__tools .btn {
+    min-height: 32px;
+  }
+  .player__status {
+    min-height: 20px;
+  }
+  .player__row {
+    gap: 24px;
+  }
+  .round-btn {
+    width: 48px;
+    height: 48px;
+  }
+  .round-btn--main {
+    width: 60px;
+    height: 60px;
+  }
+  .player__howto {
+    max-height: 24dvh;
+  }
+  /* Reading How to on a short phone: the picture alone, so the text has room. */
+  .player:has(#how-to) .fm-figure__breath,
+  .player:has(#how-to) .fm-figure__label,
+  .player:has(#how-to) .pose-strip {
+    display: none;
+  }
 }

@@ -95,6 +95,7 @@ import {
   BODY_AREA_LABEL,
   TECHNIQUE_LABEL,
   type Dose,
+  type Equipment,
   type Exercise,
   type Pace,
   type Version,
@@ -201,6 +202,20 @@ export function getExercise(id: string): Exercise | undefined {
 
 export function getVersion(exercise: Exercise, key: VersionKey): Version | undefined {
   return exercise[key]
+}
+
+export const EXERCISE_EQUIPMENT_LABEL: Record<Equipment, string> = {
+  none: 'No equipment',
+  mat: 'Mat',
+  chair: 'Chair',
+  wall: 'Wall',
+  band: 'Resistance band',
+  kettlebell: 'Kettlebell',
+}
+
+/** What a version needs: its own list when it has one, else the exercise's (014). */
+export function equipmentOf(exercise: Exercise, version: Version): Equipment[] {
+  return version.equipment ?? exercise.equipment
 }
 
 /**

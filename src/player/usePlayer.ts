@@ -1,7 +1,14 @@
 // Drives the player machine: wall-clock ticks, pause when hidden, session saving, wake lock.
 import { useEffect, useMemo, useReducer, useRef } from 'react'
 import { markPlanUsed } from '../data/repo/plans'
-import { finishSession, recordItems, startSession, type SessionItem } from '../data/repo/sessions'
+import {
+  doneExercises,
+  finishSession,
+  recordItems,
+  startSession,
+  type SessionItem,
+} from '../data/repo/sessions'
+import type { AskRating } from '../profile/types'
 import { initPlayer, playerReducer, type PlayItem, type PlayerState } from './machine'
 import { useWakeLock, type WakeLockStatus } from './wakeLock'
 
@@ -30,6 +37,8 @@ export function usePlayer(
   items: PlayItem[],
   routine: string,
   uid: string | null,
+  /** Ask how it went after new exercises only, or after every one (014). */
+  askRating: AskRating,
   /** A kept plan being played: marked used on the first exercise done (spec 006 FR-004). */
   planId?: string,
 ): UsePlayer {
@@ -81,6 +90,23 @@ export function usePlayer(
     else if (sessionItems.length > 0)
       recordItems(uid, sessionId.current, sessionItems, elapsed.current)
   }, [uid, finished, sessionItems])
+
+  // Which exercises are new (014): read the person's past sessions once. Until they arrive, or if
+  // the read fails, `known` stays null and every finished exercise asks, as before.
+  useEffect(() => {
+    if (askRating === 'all' || !uid) {
+      dispatch({ type: 'known', ids: null })
+      return
+    }
+    let cancelled = false
+    doneExercises(uid, sessionId.current).then(
+      (ids) => !cancelled && dispatch({ type: 'known', ids }),
+      () => {},
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [uid, askRating])
 
   const planUsed = useRef(false)
   useEffect(() => {

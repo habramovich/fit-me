@@ -14,30 +14,38 @@ export interface Outcome {
   rating: Rating | null
 }
 
-/** `getReady`: a short countdown before a timed exercise's clock starts (011). */
-export type PlayerPhase = 'getReady' | 'doing' | 'switchSide' | 'rating' | 'finished'
+/**
+ * `ready`: the exercise is shown and waits for Start (014), nothing runs and no time counts.
+ * `countdown`: the 3-2-1 after Start, before a timed exercise's clock begins.
+ */
+export type PlayerPhase = 'ready' | 'countdown' | 'doing' | 'switchSide' | 'rating' | 'finished'
 
 export interface PlayerState {
   items: PlayItem[]
   index: number
-  set: number
   side: 1 | 2
-  /** Seconds left: countdown for timed exercises, or for the Get ready / side-switch prompt. */
+  /** Seconds left: a timed exercise's clock, or the 3-2-1 / side-switch countdown. */
   remaining: number
   paused: boolean
   phase: PlayerPhase
   outcomes: (Outcome | undefined)[]
   /** Active (unpaused) seconds since the start, for the summary. */
   elapsed: number
+  /**
+   * Exercises finished in earlier sessions, in any version (014). `null`: ask how it went after
+   * every exercise (the person's choice, or the history has not loaded yet).
+   */
+  known: string[] | null
 }
 
 export type PlayerEvent =
   | { type: 'tick' }
-  | { type: 'setDone' }
+  /** A repetition exercise is finished: all its sets and sides (014). */
+  | { type: 'done' }
   | { type: 'finishEarly' }
   | { type: 'continueSide' }
-  /** Ends Get ready early. */
-  | { type: 'startNow' }
+  /** The person is ready: leaves the ready view (014). */
+  | { type: 'start' }
   /** `null`: done without a rating (Skip next time, spec 006 US3). */
   | { type: 'rate'; rating: Rating | null }
   | { type: 'skip' }
@@ -45,61 +53,75 @@ export type PlayerEvent =
   | { type: 'pause' }
   | { type: 'resume' }
   | { type: 'hidden' }
+  /** The exercises finished before, or `null` to ask after every exercise (014). */
+  | { type: 'known'; ids: string[] | null }
 
 export const SWITCH_SIDE_SECONDS = 5
-export const GET_READY_SECONDS = 5
+export const COUNTDOWN_SECONDS = 3
 
 const secondsOf = (dose: Dose) => (dose.kind === 'time' ? dose.seconds : 0)
 
 function goTo(s: PlayerState, index: number): PlayerState {
   if (index >= s.items.length) return { ...s, phase: 'finished', paused: false }
-  const timed = s.items[index].dose.kind === 'time'
-  return {
-    ...s,
-    index,
-    set: 1,
-    side: 1,
-    // A timed exercise gets a moment to move into position before its clock starts (011).
-    remaining: timed ? GET_READY_SECONDS : 0,
-    paused: false,
-    phase: timed ? 'getReady' : 'doing',
-  }
+  // Every exercise opens on the ready view and waits for Start (014).
+  return { ...s, index, side: 1, remaining: 0, paused: false, phase: 'ready' }
 }
 
-/** Get ready is over: the exercise clock starts at its full time. */
+/** The 3-2-1 is over: the exercise clock starts at its full time. */
 function startExercise(s: PlayerState): PlayerState {
   return { ...s, remaining: secondsOf(s.items[s.index].dose), phase: 'doing' }
 }
 
-export function initPlayer(items: PlayItem[]): PlayerState {
+/** Start was tapped: a timed exercise counts in, a rep exercise begins at once. */
+function leaveReady(s: PlayerState): PlayerState {
+  return s.items[s.index].dose.kind === 'time'
+    ? { ...s, phase: 'countdown', remaining: COUNTDOWN_SECONDS }
+    : { ...s, phase: 'doing', remaining: 0 }
+}
+
+export function initPlayer(items: PlayItem[], known: string[] | null = null): PlayerState {
   const base: PlayerState = {
     items,
     index: 0,
-    set: 1,
     side: 1,
     remaining: 0,
     paused: false,
     phase: 'doing',
     outcomes: items.map(() => undefined),
     elapsed: 0,
+    known,
   }
   return goTo(base, 0)
 }
 
-/** The current exercise (or side) is complete: switch sides or ask for a rating. */
+/**
+ * Whether finishing the current exercise asks how it went (014): always when `known` is null,
+ * else only for an exercise never finished before, in an earlier session or earlier in this one.
+ */
+export function asksRating(s: PlayerState): boolean {
+  if (s.known === null) return true
+  const id = s.items[s.index].exerciseId
+  if (s.known.includes(id)) return false
+  return !s.outcomes.some(
+    (o, i) => i !== s.index && o?.outcome === 'done' && s.items[i].exerciseId === id,
+  )
+}
+
+/** The current exercise (or side) is complete: switch sides, ask for a rating, or move on. */
 function complete(s: PlayerState): PlayerState {
   const dose = s.items[s.index].dose
-  if (dose.perSide && s.side === 1) {
+  // Only a timed exercise has a second side to wait for; a rep exercise is one Done (014).
+  if (dose.kind === 'time' && dose.perSide && s.side === 1) {
     return { ...s, phase: 'switchSide', remaining: SWITCH_SIDE_SECONDS }
   }
-  return { ...s, phase: 'rating', remaining: 0 }
+  if (asksRating(s)) return { ...s, phase: 'rating', remaining: 0 }
+  return goTo(withOutcome(s, { outcome: 'done', rating: null }), s.index + 1)
 }
 
 function startSide2(s: PlayerState): PlayerState {
   return {
     ...s,
     side: 2,
-    set: 1,
     remaining: secondsOf(s.items[s.index].dose),
     phase: 'doing',
   }
@@ -117,9 +139,10 @@ export function playerReducer(s: PlayerState, e: PlayerEvent): PlayerState {
 
   switch (e.type) {
     case 'tick': {
-      if (s.paused) return s
+      // Waiting on the ready view costs no session time (014).
+      if (s.paused || s.phase === 'ready') return s
       const t = { ...s, elapsed: s.elapsed + 1 }
-      if (t.phase === 'getReady') {
+      if (t.phase === 'countdown') {
         return t.remaining <= 1 ? startExercise(t) : { ...t, remaining: t.remaining - 1 }
       }
       if (t.phase === 'switchSide') {
@@ -130,16 +153,16 @@ export function playerReducer(s: PlayerState, e: PlayerEvent): PlayerState {
         ? complete({ ...t, remaining: 0 })
         : { ...t, remaining: t.remaining - 1 }
     }
-    case 'setDone':
+    case 'done':
       if (s.phase !== 'doing' || dose.kind !== 'reps') return s
-      return s.set < dose.sets ? { ...s, set: s.set + 1 } : complete(s)
+      return complete(s)
     case 'finishEarly':
       if (s.phase !== 'doing' || dose.kind !== 'time') return s
       return complete(s)
     case 'continueSide':
       return s.phase === 'switchSide' ? startSide2(s) : s
-    case 'startNow':
-      return s.phase === 'getReady' ? startExercise(s) : s
+    case 'start':
+      return s.phase === 'ready' ? leaveReady(s) : s
     case 'rate':
       if (s.phase !== 'rating') return s
       return goTo(withOutcome(s, { outcome: 'done', rating: e.rating }), s.index + 1)
@@ -149,11 +172,13 @@ export function playerReducer(s: PlayerState, e: PlayerEvent): PlayerState {
       return s.index === 0 ? s : goTo(s, s.index - 1)
     case 'pause':
     case 'hidden':
-      return s.phase === 'doing' || s.phase === 'switchSide' || s.phase === 'getReady'
+      return s.phase === 'doing' || s.phase === 'switchSide' || s.phase === 'countdown'
         ? { ...s, paused: true }
         : s
     case 'resume':
       return { ...s, paused: false }
+    case 'known':
+      return { ...s, known: e.ids }
   }
 }
 

@@ -1,9 +1,18 @@
 // Plays a saved set once the sets have loaded (spec 004 FR-007).
 import { useSets } from '../app/setsContext'
 import { getExercise } from '../exercises'
+import type { AskRating } from '../profile/types'
 import { PlayerScreen } from './PlayerScreen'
 
-export function SetPlayer({ id, uid }: { id: string; uid: string }) {
+export function SetPlayer({
+  id,
+  uid,
+  askRating,
+}: {
+  id: string
+  uid: string
+  askRating: AskRating
+}) {
   const { sets } = useSets()
   if (sets === null) {
     return (
@@ -17,5 +26,5 @@ export function SetPlayer({ id, uid }: { id: string; uid: string }) {
   const items = (set?.items ?? [])
     .filter((i) => getExercise(i.exerciseId))
     .map((i) => ({ exerciseId: i.exerciseId, version: i.version, dose: i.dose }))
-  return <PlayerScreen routine={`set:${id}`} setItems={items} uid={uid} />
+  return <PlayerScreen routine={`set:${id}`} setItems={items} uid={uid} askRating={askRating} />
 }

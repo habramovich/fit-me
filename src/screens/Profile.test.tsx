@@ -87,3 +87,26 @@ describe('Profile: sound (009)', () => {
     )
   })
 })
+
+describe('Profile: in a session (014)', () => {
+  it('asks after new exercises by default and saves Every exercise when picked', async () => {
+    const u = userEvent.setup()
+    render(<Profile user={user} record={null} profile={DEFAULT_PROFILE} />)
+    const group = screen.getByRole('group', { name: 'Ask how it went' })
+    expect(within(group).getByRole('button', { name: 'New exercises' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await u.click(within(group).getByRole('button', { name: 'Every exercise' }))
+    expect(saveProfile).toHaveBeenCalledWith('u1', { askRating: 'all' })
+  })
+
+  it('shows Every exercise selected when chosen', () => {
+    render(<Profile user={user} record={null} profile={{ ...DEFAULT_PROFILE, askRating: 'all' }} />)
+    const group = screen.getByRole('group', { name: 'Ask how it went' })
+    expect(within(group).getByRole('button', { name: 'Every exercise' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+})
