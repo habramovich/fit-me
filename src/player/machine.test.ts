@@ -45,9 +45,9 @@ const begin = (s: PlayerState): PlayerState => {
 }
 
 describe('player machine', () => {
-  it('starts on the ready view of the first exercise, side 1', () => {
+  it('starts a first rep exercise at once, side 1, with no ready view (015)', () => {
     const s = initPlayer(items)
-    expect(s).toMatchObject({ index: 0, side: 1, phase: 'ready', paused: false, remaining: 0 })
+    expect(s).toMatchObject({ index: 0, side: 1, phase: 'doing', paused: false, remaining: 0 })
   })
 
   it('one Done finishes a rep exercise with several sets, then asks for a rating (014)', () => {
@@ -118,10 +118,12 @@ describe('player machine', () => {
     expect(s.outcomes[0]).toEqual({ outcome: 'skipped', rating: null })
   })
 
-  it('goes back to the ready view of the previous exercise; no-op on the first', () => {
+  it('goes back to the start of the previous exercise; no-op on the first', () => {
     expect(run(initPlayer(items), { type: 'back' }).index).toBe(0)
-    const s = run(begin(run(initPlayer(items), { type: 'skip' })), tick, { type: 'back' })
-    expect(s).toMatchObject({ index: 0, phase: 'ready' })
+    let s = run(begin(run(initPlayer(items), { type: 'skip' })), tick, { type: 'back' })
+    expect(s).toMatchObject({ index: 0, phase: 'doing' }) // a rep exercise: no ready view
+    s = run(begin(run(initPlayer(items), { type: 'skip' }, { type: 'skip' })), { type: 'back' })
+    expect(s).toMatchObject({ index: 1, phase: 'ready' }) // a timed one: its ready view
   })
 
   it('finishes after the last exercise and summarises', () => {
@@ -181,13 +183,23 @@ describe('player machine', () => {
       { exerciseId: 'c', version: 'standard', dose: time(20, true) },
     ]
 
-    it('opens every exercise, timed or reps, on the ready view', () => {
+    it('opens a timed exercise on the ready view, and starts a rep exercise at once (015)', () => {
       let s = initPlayer(timedFirst)
       expect(s).toMatchObject({ phase: 'ready', index: 0 })
       s = run(s, { type: 'skip' })
-      expect(s).toMatchObject({ phase: 'ready', index: 1 })
+      expect(s).toMatchObject({ phase: 'doing', index: 1, remaining: 0 })
+      expect(run(s, start)).toBe(s)
       s = run(s, { type: 'back' })
       expect(s).toMatchObject({ phase: 'ready', index: 0 })
+      s = run(s, { type: 'skip' }, { type: 'skip' })
+      expect(s).toMatchObject({ phase: 'ready', index: 2 })
+    })
+
+    it('counts a running rep exercise toward session time, and pauses it', () => {
+      let s = run(initPlayer(timedFirst), { type: 'skip' }, tick, tick)
+      expect(s.elapsed).toBe(2)
+      s = run(s, { type: 'pause' }, tick)
+      expect(s).toMatchObject({ paused: true, elapsed: 2 })
     })
 
     it('waits on the ready view without running a clock or counting session time', () => {
@@ -209,11 +221,6 @@ describe('player machine', () => {
       expect(s).toMatchObject({ phase: 'countdown', remaining: 1 })
       s = run(s, tick)
       expect(s).toMatchObject({ phase: 'doing', remaining: 30 })
-    })
-
-    it('starts a rep exercise at once on Start', () => {
-      const s = run(initPlayer(timedFirst), { type: 'skip' }, start)
-      expect(s).toMatchObject({ phase: 'doing', index: 1 })
     })
 
     it('ignores Finish early and Done during the count-in', () => {
@@ -263,7 +270,7 @@ describe('player machine', () => {
     it('skips the question when a known timed exercise runs out', () => {
       let s = run(begin(initPlayer(list, ['a', 'b'])), { type: 'done' })
       s = run(begin(s), tick, tick)
-      expect(s).toMatchObject({ index: 2, phase: 'ready' })
+      expect(s).toMatchObject({ index: 2, phase: 'doing' }) // a rep exercise starts at once (015)
       expect(s.outcomes[1]).toEqual({ outcome: 'done', rating: null })
     })
 

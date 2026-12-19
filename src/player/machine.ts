@@ -15,7 +15,8 @@ export interface Outcome {
 }
 
 /**
- * `ready`: the exercise is shown and waits for Start (014), nothing runs and no time counts.
+ * `ready`: a timed exercise is shown and waits for Start (014), nothing runs and no time counts.
+ * A rep exercise has no ready view: it starts at once and ends on Done (015).
  * `countdown`: the 3-2-1 after Start, before a timed exercise's clock begins.
  */
 export type PlayerPhase = 'ready' | 'countdown' | 'doing' | 'switchSide' | 'rating' | 'finished'
@@ -44,7 +45,7 @@ export type PlayerEvent =
   | { type: 'done' }
   | { type: 'finishEarly' }
   | { type: 'continueSide' }
-  /** The person is ready: leaves the ready view (014). */
+  /** The person is ready: leaves a timed exercise's ready view (014). */
   | { type: 'start' }
   /** `null`: done without a rating (Skip next time, spec 006 US3). */
   | { type: 'rate'; rating: Rating | null }
@@ -63,8 +64,10 @@ const secondsOf = (dose: Dose) => (dose.kind === 'time' ? dose.seconds : 0)
 
 function goTo(s: PlayerState, index: number): PlayerState {
   if (index >= s.items.length) return { ...s, phase: 'finished', paused: false }
-  // Every exercise opens on the ready view and waits for Start (014).
-  return { ...s, index, side: 1, remaining: 0, paused: false, phase: 'ready' }
+  // A timed exercise opens on the ready view and waits for Start (014); a rep exercise starts at
+  // once, as the person goes at their own pace and taps Done (015).
+  const timed = s.items[index].dose.kind === 'time'
+  return { ...s, index, side: 1, remaining: 0, paused: false, phase: timed ? 'ready' : 'doing' }
 }
 
 /** The 3-2-1 is over: the exercise clock starts at its full time. */
@@ -72,11 +75,9 @@ function startExercise(s: PlayerState): PlayerState {
   return { ...s, remaining: secondsOf(s.items[s.index].dose), phase: 'doing' }
 }
 
-/** Start was tapped: a timed exercise counts in, a rep exercise begins at once. */
+/** Start was tapped on a timed exercise: it counts in 3-2-1. */
 function leaveReady(s: PlayerState): PlayerState {
-  return s.items[s.index].dose.kind === 'time'
-    ? { ...s, phase: 'countdown', remaining: COUNTDOWN_SECONDS }
-    : { ...s, phase: 'doing', remaining: 0 }
+  return { ...s, phase: 'countdown', remaining: COUNTDOWN_SECONDS }
 }
 
 export function initPlayer(items: PlayItem[], known: string[] | null = null): PlayerState {

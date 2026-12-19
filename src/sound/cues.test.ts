@@ -52,8 +52,14 @@ describe('cueFor', () => {
     ])
   })
 
-  it('rep exercises start on Start', () => {
-    expect(play([reps(5, 1)], [ready])).toEqual(['start'])
+  it('a rep exercise has no Start: it plays start as soon as it appears (015)', () => {
+    expect(
+      play([reps(5, 1), reps(5, 1)], [{ type: 'done' }, { type: 'rate', rating: 'right' }]),
+    ).toEqual([null, 'start'])
+    expect(play([reps(5, 1), reps(5, 1)], [{ type: 'skip' }, { type: 'back' }])).toEqual([
+      'start',
+      'start',
+    ])
   })
 
   it('ticks the last 3 seconds of a hold, then chimes', () => {
@@ -72,18 +78,14 @@ describe('cueFor', () => {
     expect(cues.slice(8)).toEqual([null, null, null, null, 'start'])
   })
 
-  it('is quiet when the next exercise appears on its ready view, and when going back', () => {
-    expect(play([reps(5, 1), reps(5, 1)], [ready, { type: 'done' }])).toEqual(['start', null])
+  it('is quiet when a timed exercise appears on its ready view, and when going back to one', () => {
+    expect(play([time(5), time(5)], [{ type: 'skip' }, { type: 'back' }])).toEqual([null, null])
     expect(
       play(
-        [reps(5, 1), reps(5, 1)],
-        [ready, { type: 'done' }, { type: 'rate', rating: 'right' }, ready],
-      ),
-    ).toEqual(['start', null, null, 'start'])
-    expect(play([reps(5, 1), reps(5, 1)], [{ type: 'skip' }, { type: 'back' }])).toEqual([
-      null,
-      null,
-    ])
+        [time(5), time(5)],
+        [...begun, { type: 'finishEarly' }, { type: 'rate', rating: 'right' }],
+      ).slice(4),
+    ).toEqual([null, null])
   })
 
   it('chimes when a hold ends on its own, straight into the next ready view or the end', () => {
@@ -103,9 +105,13 @@ describe('cueFor', () => {
       const next = playerReducer(s, tickEvent)
       return { next, cue: cueFor(s, next) }
     }
-    const toReady = run([time(2), reps(5, 1)])
+    const toReady = run([time(2), time(5)])
     expect(toReady.next).toMatchObject({ phase: 'ready', index: 1 })
     expect(toReady.cue).toBe('chime')
+    // Straight into a rep exercise, which starts at once (015): the chime still marks the end.
+    const toReps = run([time(2), reps(5, 1)])
+    expect(toReps.next).toMatchObject({ phase: 'doing', index: 1 })
+    expect(toReps.cue).toBe('chime')
     const toEnd = run([time(2)])
     expect(toEnd.next.phase).toBe('finished')
     expect(toEnd.cue).toBe('chime')
@@ -120,15 +126,18 @@ describe('cueFor', () => {
       null,
       null,
     ])
-    expect(play([reps(5, 2)], [ready, { type: 'done' }])).toEqual(['start', null])
-    expect(play([reps(5, 1)], [ready, { type: 'done' }, { type: 'rate', rating: 'easy' }])).toEqual(
-      ['start', null, null],
-    )
+    expect(play([reps(5, 2)], [{ type: 'done' }])).toEqual([null])
+    expect(play([reps(5, 1)], [{ type: 'done' }, { type: 'rate', rating: 'easy' }])).toEqual([
+      null,
+      null,
+    ])
   })
 
   it('does not chime when the person finishes early or skips', () => {
     expect(play([time(30)], [...begun, { type: 'finishEarly' }]).slice(4)).toEqual([null])
-    expect(play([time(30), reps(5, 1)], [...begun, { type: 'skip' }]).slice(4)).toEqual([null])
+    // Skipping into a rep exercise starts it (015), with no chime for the skipped hold.
+    expect(play([time(30), reps(5, 1)], [...begun, { type: 'skip' }]).slice(4)).toEqual(['start'])
+    expect(play([time(30), time(5)], [...begun, { type: 'skip' }]).slice(4)).toEqual([null])
   })
 
   it('does not chime when finishing early with one second left', () => {
@@ -139,8 +148,8 @@ describe('cueFor', () => {
 
   it('plays nothing when a timed exercise’s ready view appears (014)', () => {
     expect(
-      play([reps(5, 1), time(30)], [ready, { type: 'done' }, { type: 'rate', rating: 'right' }]),
-    ).toEqual(['start', null, null])
+      play([reps(5, 1), time(30)], [{ type: 'done' }, { type: 'rate', rating: 'right' }]),
+    ).toEqual([null, null])
     expect(play([reps(5, 1), time(30)], [{ type: 'skip' }, ready])).toEqual([null, 'tick'])
   })
 })

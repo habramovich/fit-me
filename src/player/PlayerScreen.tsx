@@ -248,7 +248,9 @@ export function PlayerScreen({
           </div>
           {/* Keyed by the exercise: each one starts with How to closed (014). */}
           <HowTo key={state.index} cues={v.cues} range={formatRange(dose)}>
-            {ready && (
+            {/* On a timed exercise's ready view, and all through a rep exercise, which has no
+                ready view (015). */}
+            {(ready || (!isTime && state.phase === 'doing')) && (
               <button
                 type="button"
                 className="btn btn--link"
