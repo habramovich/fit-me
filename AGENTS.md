@@ -43,9 +43,9 @@ local work uses the emulators with project `demo-fitme`.
   rules, pure and tested). Its panel is `src/screens/FreshenPanel.tsx`; `starters.ts` (013): the
   eight ready-made starter sets, validated by `starters.test.ts`; screen `src/screens/Starters.tsx`
 - `src/planner/`: pure planner (`plan.ts`: make, swap, repair; tested), `useKeptPlan`
-- `src/player/`: pure player machine (tested; 014: every exercise opens on a `ready` view that
-  waits for Start and counts no session time, a timed one then counts in 3-2-1, a rep exercise ends
-  with one Done, and the rating is asked only for exercises never finished before unless the
+- `src/player/`: pure player machine (tested; 014: a timed exercise opens on a `ready` view that
+  waits for Start and counts no session time, then counts in 3-2-1; 015: a rep exercise has no
+  ready view, it starts at once and ends with one Done (Not for me shows while it runs); and the rating is asked only for exercises never finished before unless the
   profile's `askRating` is `all`), `usePlayer` (reads past sessions once for that), wake lock,
   player screen (the cues and range sit behind How to; the figure is what shrinks on a short
   screen)

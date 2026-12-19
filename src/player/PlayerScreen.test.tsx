@@ -72,7 +72,6 @@ describe('PlayerScreen', () => {
   it('runs a single exercise: one Done, rating, summary, saved', async () => {
     const user = userEvent.setup()
     renderPlayer('single:glute-bridge')
-    await user.click(screen.getByRole('button', { name: 'Start' }))
     expect(screen.getByText('reps · 2 sets')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Set done' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Done' }))
@@ -94,7 +93,6 @@ describe('PlayerScreen', () => {
   it('Skip next time marks the exercise Not for me and moves on (006 US3)', async () => {
     const user = userEvent.setup()
     renderPlayer('single:glute-bridge')
-    await user.click(screen.getByRole('button', { name: 'Start' }))
     await user.click(screen.getByRole('button', { name: 'Done' }))
     await user.click(screen.getByRole('button', { name: /Skip next time/ }))
     expect(marksRepo.setMark).toHaveBeenCalledWith('u1', 'glute-bridge', 'notForMe')
@@ -147,13 +145,13 @@ describe('PlayerScreen', () => {
   })
 })
 
-describe('PlayerScreen ready view (014)', () => {
-  it('opens on Ready to start? with the amount and equipment, and waits', () => {
+describe('PlayerScreen ready view (014, timed exercises only since 015)', () => {
+  it('opens a timed exercise on Ready to start? with its time and equipment, and waits', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
-    renderPlayer('single:glute-bridge')
+    renderPlayer('single:figure-four')
     expect(screen.getByText('Ready to start?')).toBeInTheDocument()
-    expect(screen.getByText('reps · 2 sets')).toBeInTheDocument()
-    expect(screen.getByText(/Needs: Mat|No equipment/)).toBeInTheDocument()
+    expect(screen.getByText('0:30')).toBeInTheDocument()
+    expect(screen.getByText(/Needs: |No equipment/)).toBeInTheDocument()
     act(() => {
       vi.advanceTimersByTime(60_000)
     })
@@ -186,22 +184,24 @@ describe('PlayerScreen ready view (014)', () => {
     expect(screen.getByRole('button', { name: 'Finish early' })).toBeInTheDocument()
   })
 
-  it('starts a repetition exercise at once, with Done', async () => {
-    const user = userEvent.setup()
+  it('starts a repetition exercise at once, with no Start, Done and Pause (015)', () => {
     renderPlayer('single:glute-bridge')
-    await user.click(screen.getByRole('button', { name: 'Start' }))
     expect(screen.queryByText('Ready to start?')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument()
+    expect(screen.getByText('reps · 2 sets')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Not for me' })).toBeInTheDocument()
   })
 
-  it('Not for me marks the exercise, says so, and moves to the next ready view', async () => {
+  it('Not for me marks the exercise, says so, and moves to the next exercise', async () => {
     const user = userEvent.setup()
     renderPlayer('sample')
     await user.click(screen.getByRole('button', { name: 'Not for me' }))
     expect(marksRepo.setMark).toHaveBeenCalledWith('u1', 'pelvic-tilts', 'notForMe')
     expect(screen.getByText(/Pelvic tilts won’t be suggested again/)).toBeInTheDocument()
     expect(screen.getByText(/2 of 8/)).toBeInTheDocument()
-    expect(screen.getByText('Ready to start?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
     expect(sessions.recordItems).toHaveBeenLastCalledWith(
       'u1',
       's1',
@@ -210,22 +210,22 @@ describe('PlayerScreen ready view (014)', () => {
     )
   })
 
-  it('Skip records the exercise as skipped and shows the next ready view', async () => {
+  it('Skip records the exercise as skipped and shows the next one', async () => {
     const user = userEvent.setup()
     renderPlayer('sample')
     await user.click(screen.getByRole('button', { name: 'Skip exercise' }))
     expect(screen.getByText(/2 of 8/)).toBeInTheDocument()
-    expect(screen.getByText('Ready to start?')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Cat–cow' })).toBeInTheDocument()
     expect(marksRepo.setMark).not.toHaveBeenCalled()
   })
 
-  it('Previous shows the ready view of the earlier exercise', async () => {
+  it('Previous goes back to the earlier exercise', async () => {
     const user = userEvent.setup()
     renderPlayer('sample')
     await user.click(screen.getByRole('button', { name: 'Skip exercise' }))
     await user.click(screen.getByRole('button', { name: 'Previous exercise' }))
     expect(screen.getByText(/1 of 8/)).toBeInTheDocument()
-    expect(screen.getByText('Ready to start?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
   })
 })
 
@@ -236,7 +236,7 @@ describe('PlayerScreen asking how it went (014)', () => {
     sessions.doneExercises.mockResolvedValueOnce(['glute-bridge'])
     const user = userEvent.setup()
     renderPlayer('single:glute-bridge')
-    await user.click(await screen.findByRole('button', { name: 'Start' }))
+    await act(async () => {}) // the history arrives
     await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(screen.queryByRole('dialog', { name: /How was/ })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Session done' })).toBeInTheDocument()
@@ -251,7 +251,6 @@ describe('PlayerScreen asking how it went (014)', () => {
   it('asks for a new exercise', async () => {
     const user = userEvent.setup()
     renderPlayer('single:glute-bridge')
-    await user.click(screen.getByRole('button', { name: 'Start' }))
     await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(screen.getByRole('dialog', { name: 'How was Glute bridge?' })).toBeInTheDocument()
   })
@@ -260,7 +259,6 @@ describe('PlayerScreen asking how it went (014)', () => {
     sessions.doneExercises.mockResolvedValue(['glute-bridge'])
     const user = userEvent.setup()
     renderPlayer('single:glute-bridge', undefined, noSound, 'all')
-    await user.click(screen.getByRole('button', { name: 'Start' }))
     await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(screen.getByRole('dialog', { name: 'How was Glute bridge?' })).toBeInTheDocument()
     expect(sessions.doneExercises).not.toHaveBeenCalled()
@@ -270,7 +268,6 @@ describe('PlayerScreen asking how it went (014)', () => {
     sessions.doneExercises.mockRejectedValueOnce(new Error('offline'))
     const user = userEvent.setup()
     renderPlayer('single:glute-bridge')
-    await user.click(screen.getByRole('button', { name: 'Start' }))
     await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(screen.getByRole('dialog', { name: 'How was Glute bridge?' })).toBeInTheDocument()
   })
@@ -329,7 +326,6 @@ describe('PlayerScreen sound (009)', () => {
     expect(screen.getByRole('button', { name: 'Music' })).toHaveAttribute('aria-pressed', 'true')
     // Glute bridge is a strength exercise: Steady.
     expect(engine.startMusic).toHaveBeenLastCalledWith('steady')
-    await user.click(screen.getByRole('button', { name: 'Start' }))
     await user.click(screen.getByRole('button', { name: 'Pause' }))
     expect(engine.stopMusic).toHaveBeenLastCalledWith(0.3)
     await user.click(screen.getByRole('button', { name: 'Resume' }))
@@ -343,7 +339,8 @@ describe('PlayerScreen sound (009)', () => {
   it('plays cues only when cues are on', async () => {
     const user = userEvent.setup()
     renderPlayer('sample', undefined, on(false, true))
-    await user.click(screen.getByRole('button', { name: 'Start' }))
+    // The next rep exercise starts at once (015).
+    await user.click(screen.getByRole('button', { name: 'Skip exercise' }))
     expect(engine.playCue).toHaveBeenCalledWith('start')
     expect(engine.startMusic).not.toHaveBeenCalled()
   })
@@ -351,7 +348,7 @@ describe('PlayerScreen sound (009)', () => {
   it('plays no cues when cues are off', async () => {
     const user = userEvent.setup()
     renderPlayer('sample', undefined, on(true, false))
-    await user.click(screen.getByRole('button', { name: 'Start' }))
+    await user.click(screen.getByRole('button', { name: 'Skip exercise' }))
     expect(engine.playCue).not.toHaveBeenCalled()
   })
 

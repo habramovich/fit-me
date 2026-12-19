@@ -189,6 +189,10 @@ panel is closed again.
   exercise from the Library, the player MUST show a ready screen with the exercise's figure
   demonstrating the movement, its name, its amount and the equipment of the version being
   played.
+  *Changed after release (2026-12-19, owner feedback, branch `015-ready-timed-only`):* only a
+  **timed** exercise has the ready screen. A rep exercise starts at once, with no Start button,
+  as the person goes at their own pace and taps Done; Not for me shows while it runs, and the
+  start cue plays as it appears.
 - **FR-006**: While the ready screen waits, no exercise clock MUST run and the session's active
   time MUST NOT increase.
 - **FR-007**: After Start, a timed exercise MUST count down 3 seconds before its clock starts at

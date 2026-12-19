@@ -23,8 +23,10 @@ export function cueFor(prev: PlayerState, next: PlayerState): Cue | null {
   // The 3-2-1 after Start (014): a tick as it begins and on each second.
   if (next.phase === 'countdown')
     return prev.phase !== 'countdown' || next.remaining < prev.remaining ? 'tick' : null
-  // The exercise clock starts after the count-in, a rep exercise on Start, or the second side.
-  if (next.phase === 'doing' && prev.phase !== 'doing') return 'start'
+  // The exercise clock starts after the count-in or for the second side, or a rep exercise
+  // begins, straight after the one before it (015).
+  if (next.phase === 'doing' && (prev.phase !== 'doing' || next.index !== prev.index))
+    return 'start'
   const timed = next.items[next.index]?.dose.kind === 'time'
   if (!timed || next.index !== prev.index) return null
   if (
