@@ -242,12 +242,14 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
                 <li key={e.id}>
                   <span className="similar__name">{e.name}</span>
                   <TechniqueTag technique={e.technique} />
-                  <button type="button" className="btn btn--outline" onClick={() => open(e)}>
-                    Open
-                  </button>
-                  <button type="button" className="btn btn--outline" onClick={() => begin(e)}>
-                    Start from this
-                  </button>
+                  <span className="similar__actions">
+                    <button type="button" className="btn btn--outline" onClick={() => open(e)}>
+                      Open
+                    </button>
+                    <button type="button" className="btn btn--outline" onClick={() => begin(e)}>
+                      Start from this
+                    </button>
+                  </span>
                 </li>
               ))}
             </ul>

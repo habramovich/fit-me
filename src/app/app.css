@@ -1375,6 +1375,12 @@
   font-weight: 600;
 }
 
+.similar__actions {
+  flex-basis: 100%;
+  display: flex;
+  gap: 8px;
+}
+
 .look-up {
   display: flex;
   flex-wrap: wrap;

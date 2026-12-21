@@ -60,7 +60,7 @@ cover features merged since (focus, Try something new, ready view and rating).
 
 - [x] T026 Focus (013): Library focus filter and focus plans include added exercises (`focusFit` from their areas, technique and tags); test in src/exercises/focus.test.ts
 - [x] T027 Try something new (012): src/sets/freshen.ts draws from `libraryExercises()`; the planner's easier-version swap keeps an added exercise's only version (FR-011); tests
-- [ ] T028 Player (014/015): a timed added exercise shows the ready view with its photo or placeholder; the rating question asks after a first finish like any exercise; check in the browser
+- [x] T028 Player (014/015): a timed added exercise shows the ready view with its photo or placeholder; the rating question asks after a first finish like any exercise; check in the browser
 
 ## Phase 7: User Story 4 — Look it up while adding (P2)
 
@@ -83,7 +83,7 @@ cover features merged since (focus, Try something new, ready view and rating).
 
 - [x] T023 AGENTS.md: layout entries (custom.ts, image.ts, similar.ts, repo, provider, ExerciseVisual), "Adding exercises" step for replacing an added exercise (`replaces`, `suggestedBy`, `npm run figure-requests`), and the lesson that `customExercises` is the one shared collection
 - [x] T024 Run lint, format check on changed files, `npm test`, `npm run test:rules`, `npm run build`
-- [ ] T025 Browser check at phone and tablet widths with two people (quickstart.md)
+- [x] T025 Browser check at phone and tablet widths with two people (quickstart.md)
 
 ## Dependencies
 
