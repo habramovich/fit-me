@@ -146,6 +146,9 @@ export function Library({ addTo, phase = 'main' }: { addTo?: string; phase?: Pha
                   {e.addedBy && (
                     <span className="added-by muted">Added by {e.addedBy.name}</span>
                   )}
+                  {e.suggestedBy && (
+                    <span className="added-by muted">Suggested by {e.suggestedBy}</span>
+                  )}
                   <span className="ex-card__dose">
                     {formatDose(e.standard.dose)}
                     <span className="muted"> · {formatRange(e.standard.dose)}</span>

@@ -194,27 +194,56 @@ export const allExercises: readonly Exercise[] = [
   kettlebellSwing,
 ]
 
-const byId = new Map(allExercises.map((e) => [e.id, e]))
+/**
+ * The library: built-in exercises plus those added in the app (spec 008, research R2), and the
+ * added exercises that built-ins have replaced once their figures were drawn (R13).
+ */
+export function createRegistry(builtIns: readonly Exercise[]) {
+  const byId = new Map(builtIns.map((e) => [e.id, e]))
+  const replacedBy = new Map(builtIns.flatMap((e) => (e.replaces ?? []).map((id) => [id, e])))
+  let added: readonly Exercise[] = []
+  let addedById = new Map<string, Exercise>()
 
-// Exercises added in the app (spec 008, research R2). The LibraryProvider keeps this in step with
-// Firestore; pure code reads it through getExercise and libraryExercises.
-let added: readonly Exercise[] = []
-let addedById = new Map<string, Exercise>()
+  /** The id an exercise is known by now: a replaced added exercise's id gives its built-in's. */
+  const canonicalId = (id: string): string => replacedBy.get(id)?.id ?? id
 
-/** Replaces the exercises added in the app. Built-in ids always win. */
-export function setAddedExercises(list: readonly Exercise[]): void {
-  added = list.filter((e) => !byId.has(e.id))
-  addedById = new Map(added.map((e) => [e.id, e]))
+  return {
+    /** Replaces the added exercises. Built-in ids always win; replaced ones are dropped. */
+    setAddedExercises(list: readonly Exercise[]): void {
+      added = list.filter((e) => !byId.has(e.id) && !replacedBy.has(e.id))
+      addedById = new Map(added.map((e) => [e.id, e]))
+    },
+    /** Built-in exercises, then the ones added in the app. */
+    libraryExercises(): readonly Exercise[] {
+      return added.length === 0 ? builtIns : [...builtIns, ...added]
+    },
+    getExercise(id: string): Exercise | undefined {
+      return byId.get(id) ?? replacedBy.get(id) ?? addedById.get(id)
+    },
+    canonicalId,
+    /** A record keyed by exercise id with old ids moved to the current one (the current wins). */
+    byCanonicalId<T>(record: Readonly<Record<string, T>>): Record<string, T> {
+      const out: Record<string, T> = {}
+      for (const [id, value] of Object.entries(record)) {
+        const key = canonicalId(id)
+        if (key === id || !(key in record)) out[key] = value
+      }
+      return out
+    },
+  }
 }
 
-/** Built-in exercises, then the ones added in the app. */
-export function libraryExercises(): readonly Exercise[] {
-  return added.length === 0 ? allExercises : [...allExercises, ...added]
-}
-
-export function getExercise(id: string): Exercise | undefined {
-  return byId.get(id) ?? addedById.get(id)
-}
+// The one registry the app uses. The LibraryProvider keeps its added exercises in step with
+// Firestore; pure code reads them through getExercise and libraryExercises. Marks, phase
+// preferences, sets, plans and history keep old ids in storage and are read through canonicalId.
+const registry = createRegistry(allExercises)
+export const {
+  setAddedExercises,
+  libraryExercises,
+  getExercise,
+  canonicalId,
+  byCanonicalId,
+} = registry
 
 export function getVersion(exercise: Exercise, key: VersionKey): Version | undefined {
   return exercise[key]

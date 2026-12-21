@@ -12,6 +12,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore'
 import { db } from '../../firebase'
+import { canonicalId } from '../../exercises'
 import { isFocus, type Focus } from '../../exercises/focus'
 import type { KeptItem } from '../../planner/plan'
 import type { RoutineId } from '../../profile/types'
@@ -52,7 +53,8 @@ function fromData(id: string, data: DocumentData): KeptPlan {
     generation: typeof data.generation === 'number' ? data.generation : 0,
     items: ((data.items as KeptItem[] | undefined) ?? []).map((i) => ({
       ...i,
-      passed: i.passed ?? [],
+      exerciseId: canonicalId(i.exerciseId),
+      passed: (i.passed ?? []).map(canonicalId),
     })),
     notes: (data.notes as string[] | undefined) ?? [],
     shortOfTime: data.shortOfTime === true,

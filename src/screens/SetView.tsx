@@ -1,11 +1,12 @@
 // A saved set: arrange, rename, delete, start (spec 004 US1, US2).
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useLibrary } from '../app/libraryContext'
 import { useMarks } from '../app/marksContext'
 import { goBack, href, navigate } from '../app/router'
 import { useSets } from '../app/setsContext'
 import { formatDose, getExercise } from '../exercises'
 import type { Dose, Phase } from '../exercises/types'
-import { Figure } from '../figure/Figure'
+import { ExerciseVisual } from './ExerciseVisual'
 import type { Profile } from '../profile/types'
 import {
   DOSE_LIMITS,
@@ -42,6 +43,8 @@ interface Drag {
 export function SetView({ id, profile }: { id: string; profile: Profile | null }) {
   const { sets, saveItems, rename, remove } = useSets()
   const { marks, loaded: marksLoaded } = useMarks()
+  // Re-render when exercises added in the app load or change (spec 008).
+  const library = useLibrary()
   const [renaming, setRenaming] = useState<string | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   /** The item whose amount editor is open (011 US3); one at a time. */
@@ -62,7 +65,7 @@ export function SetView({ id, profile }: { id: string; profile: Profile | null }
     </button>
   )
 
-  if (sets === null) {
+  if (sets === null || !library.ready) {
     return (
       <main className="screen">
         {back}
@@ -319,13 +322,13 @@ function SetRow({
             <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />
           </svg>
         </button>
-        {v ? (
+        {e && v ? (
           <a
             className="set-row__figure"
             href={href({ name: 'exercise', id: item.exerciseId })}
             aria-label={`About ${name}`}
           >
-            <Figure spec={v.figure} thumbnail />
+            <ExerciseVisual exercise={e} version={v} thumbnail />
           </a>
         ) : (
           <span className="set-row__figure" />

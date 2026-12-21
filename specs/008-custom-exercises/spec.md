@@ -174,7 +174,7 @@ still apply.
 4. **Given** sets, kept plans, marks, phase preferences and session history that refer to the
    replaced exercise, **When** they are used, **Then** they behave as if they referred to the
    built-in (the set plays it, the mark applies, it counts as done before).
-5. **Given** a replaced added exercise, **When** its creator deletes it, **Then** nothing shows as
+5. **Given** a replaced added exercise, **When** its document is deleted, **Then** nothing shows as
    "No longer available".
 
 ---
@@ -190,8 +190,9 @@ still apply.
 - A person removed from the invite list keeps no access; exercises they added stay in the library
   and no one can edit them (the owner can remove them from the console).
 - Editing does not change doses already saved in sets or kept plans.
-- A replaced added exercise no longer shows Edit: changes go to the built-in through the
-  developer. Its creator can still delete it.
+- A replaced added exercise no longer shows anywhere in the app (its old link opens the built-in),
+  so it can't be edited; changes go to the built-in through the developer, and the owner can
+  delete the old document from the console.
 - The search links need a connection; offline they open nothing useful, which is acceptable.
 
 ## Requirements *(mandatory)*

@@ -81,6 +81,16 @@ describe('exercise library', () => {
     ids.forEach((id) => expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/))
   })
 
+  it('replaces only added exercises, each at most once, with who suggested it (008 R13)', () => {
+    const replaced = allExercises.flatMap((e) => e.replaces ?? [])
+    expect(new Set(replaced).size).toBe(replaced.length)
+    for (const id of replaced) expect(id).toMatch(/^custom-[A-Za-z0-9]+$/)
+    for (const e of allExercises.filter((x) => x.replaces?.length)) {
+      expect(e.suggestedBy, e.id).toBeTruthy()
+      expect(e.addedBy, e.id).toBeUndefined()
+    }
+  })
+
   it('contains the owner’s eight favourites (FR-007)', () => {
     const ids = allExercises.map((e) => e.id)
     for (const id of [
@@ -245,7 +255,7 @@ describe('kettlebell exercises (012)', () => {
 
   it('draws the bell in every version of a kettlebell exercise', () => {
     for (const e of allExercises.filter((x) => versions(x).some((v) => needsBell(x, v)))) {
-      for (const v of versions(e)) expect(v.figure.props?.bell, e.id).toBeDefined()
+      for (const v of versions(e)) expect(v.figure?.props?.bell, e.id).toBeDefined()
     }
   })
 })

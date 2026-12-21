@@ -1,12 +1,13 @@
 // "Try something new" on a set (spec 012): suggested Adds and Replaces that keep the set balanced,
 // each accepted (with Undo) or skipped, plus Another idea and a short review of the set.
 import { useEffect, useMemo, useState } from 'react'
+import { useLibrary } from '../app/libraryContext'
 import { href } from '../app/router'
 import type { Marks } from '../data/repo/marks'
 import type { SavedSet } from '../data/repo/sets'
-import { allExercises, formatDose, getExercise } from '../exercises'
+import { formatDose, getExercise, libraryExercises } from '../exercises'
 import { BODY_AREA_LABEL, TECHNIQUE_LABEL } from '../exercises/types'
-import { Figure } from '../figure/Figure'
+import { ExerciseVisual } from './ExerciseVisual'
 import { todayKey } from '../planner/history'
 import type { Profile } from '../profile/types'
 import type { SetItem } from '../sets/edit'
@@ -41,14 +42,17 @@ export function Freshen({
 }) {
   const [state, setState] = useState<FreshenState>(() => recallFreshen(set.id))
   const [today] = useState(() => todayKey())
+  // Exercises added in the app are suggested too (spec 008); `version` changes with them.
+  const { ready, version } = useLibrary()
   useEffect(() => keepFreshen(set.id, state), [set.id, state])
 
   const input = useMemo<FreshenInput | null>(
     () =>
-      profile && marks
-        ? { set, library: allExercises, profile, marks, today, skipped: state.skipped }
+      profile && marks && ready
+        ? { set, library: libraryExercises(), profile, marks, today, skipped: state.skipped }
         : null,
-    [set, profile, marks, today, state.skipped],
+    // version stands for libraryExercises().
+    [set, profile, marks, ready, version, today, state.skipped],
   )
 
   // After any change to the set, profile or marks: drop the cards that no longer apply, and the
@@ -125,7 +129,7 @@ export function Freshen({
     setState((st) => ({ ...st, list: anotherIdea(input, st.list, s.key) }))
   const close = () => setState((st) => ({ ...st, open: false, list: [], undo: null }))
 
-  const review = reviewSet(set, allExercises, input.profile)
+  const review = reviewSet(set, input.library, input.profile)
 
   return (
     <section className="freshen card" aria-label="Try something new">
@@ -203,7 +207,7 @@ function Card({
   return (
     <article className="freshen-card" aria-label={changeText(s)}>
       <a className="set-row__figure" href={link} aria-label={`About ${e.name}`}>
-        <Figure spec={v.figure} thumbnail />
+        <ExerciseVisual exercise={e} version={v} thumbnail />
       </a>
       <div className="freshen-card__body">
         <h3 className="freshen-card__title">{title}</h3>

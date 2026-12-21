@@ -1,11 +1,12 @@
 // Recent history for the planner, and the kept plan for a routine and length (spec 006 US1).
 import { useEffect, useMemo, useState } from 'react'
+import { useLibrary } from '../app/libraryContext'
 import { useMarks } from '../app/marksContext'
 import { usePlans } from '../app/plansContext'
 import { useSchedule } from '../app/scheduleContext'
 import { getPlan, planId, type KeptPlan } from '../data/repo/plans'
 import { recentSessions } from '../data/repo/sessions'
-import { allExercises } from '../exercises'
+import { libraryExercises } from '../exercises'
 import type { Focus } from '../exercises/focus'
 import type { Profile, RoutineId } from '../profile/types'
 import { covers } from '../schedule/week'
@@ -65,6 +66,8 @@ export function useKeptPlan(
   const focus = effectiveFocus({ routine, focus: focusChoice })
   const { uid, plans, put, setItems } = usePlans()
   const { marks, loaded: marksLoaded } = useMarks()
+  // Exercises added in the app (spec 008): wait for them, and re-plan input when they change.
+  const library = useLibrary()
   const [now] = useState(() => new Date())
   const today = todayKey(now)
   // Today's classes shape a new plan (spec 010 US4); wait for the schedule like the profile.
@@ -89,9 +92,14 @@ export function useKeptPlan(
   const plansLoaded = plans !== null
   const input = useMemo<Omit<PlanInput, 'generation'> | null>(
     () =>
-      plansLoaded && profile !== null && history !== null && marksLoaded && covered !== null
+      plansLoaded &&
+      library.ready &&
+      profile !== null &&
+      history !== null &&
+      marksLoaded &&
+      covered !== null
         ? {
-            library: allExercises,
+            library: libraryExercises(),
             profile,
             routine,
             minutes,
@@ -102,7 +110,21 @@ export function useKeptPlan(
             focus,
           }
         : null,
-    [plansLoaded, profile, history, marksLoaded, covered, routine, minutes, focus, marks, today],
+    // library.version stands for libraryExercises().
+    [
+      plansLoaded,
+      library.ready,
+      library.version,
+      profile,
+      history,
+      marksLoaded,
+      covered,
+      routine,
+      minutes,
+      focus,
+      marks,
+      today,
+    ],
   )
 
   const fresh = (previous: KeptPlan | null) => {

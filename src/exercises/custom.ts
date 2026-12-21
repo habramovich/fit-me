@@ -37,7 +37,7 @@ export const LIMITS = {
 } as const
 
 export const BODY_AREAS = Object.keys(BODY_AREA_LABEL) as BodyArea[]
-export const EQUIPMENT: Equipment[] = ['none', 'mat', 'chair', 'wall', 'band']
+export const EQUIPMENT: Equipment[] = ['none', 'mat', 'chair', 'wall', 'band', 'kettlebell']
 export const POSITIONS: Position[] = ['standing', 'seated', 'kneeling', 'lying']
 export const LEVELS: Level[] = ['beginner', 'intermediate', 'advanced']
 export const INTENSITIES: Intensity[] = ['gentle', 'moderate', 'vigorous']
@@ -62,6 +62,8 @@ export interface ExerciseFields {
   cues: string[]
   breathing: string
   image?: string
+  /** Asks the developer for a drawn figure (US5); absent means no. */
+  figureWanted?: boolean
 }
 
 /** The form as edited: numbers as text, steps and cues one per line. */
@@ -87,6 +89,7 @@ export interface ExerciseDraft {
   cues: string
   breathing: string
   image: string | null
+  figureWanted: boolean
 }
 
 export type DraftField =
@@ -131,6 +134,7 @@ export function emptyDraft(): ExerciseDraft {
     cues: '',
     breathing: '',
     image: null,
+    figureWanted: false,
   }
 }
 
@@ -232,6 +236,7 @@ export function validateDraft(
     breathing,
   }
   if (d.image !== null) fields.image = d.image
+  if (d.figureWanted) fields.figureWanted = true
   return { ok: true, fields }
 }
 
@@ -262,6 +267,7 @@ export function fieldsOf(e: Exercise): ExerciseFields {
     breathing: v.breathing === DEFAULT_BREATHING ? '' : v.breathing,
   }
   if (v.image) fields.image = v.image
+  if (e.figureWanted) fields.figureWanted = true
   return fields
 }
 
@@ -291,6 +297,7 @@ export function toDraft(e: Exercise): ExerciseDraft {
     cues: f.cues.join('\n'),
     breathing: f.breathing,
     image: f.image ?? null,
+    figureWanted: f.figureWanted === true,
   }
 }
 
@@ -376,6 +383,7 @@ export function fromDoc(id: string, data: Record<string, unknown>): Exercise | n
     intensity: oneOf(data.intensity, INTENSITIES, 'gentle'),
     tags: listOf(data.tags, TAGS),
     batch: 0,
+    ...(data.figureWanted === true ? { figureWanted: true } : {}),
     addedBy: {
       uid: typeof data.createdBy === 'string' ? data.createdBy : '',
       name:

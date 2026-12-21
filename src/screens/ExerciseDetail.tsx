@@ -105,7 +105,11 @@ export function ExerciseDetail({
         {exercise.addedBy && (
           <p className="added-by muted">
             Added by {mine ? 'you' : exercise.addedBy.name}
+            {exercise.figureWanted && ' · A drawn figure has been asked for'}
           </p>
+        )}
+        {exercise.suggestedBy && (
+          <p className="added-by muted">Suggested by {exercise.suggestedBy}</p>
         )}
         <p className="dose-line">
           <strong>{formatDose(version.dose)}</strong>{' '}

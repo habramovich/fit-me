@@ -27,7 +27,8 @@ export function AddToSet({
   const { sets, create, saveItems } = useSets()
   const [phase, setPhase] = useState<Phase>(defaultPhase)
   const [added, setAdded] = useState<{ id: string; name: string } | null>(null)
-  const exercise = getExercise(exerciseId)!
+  const exercise = getExercise(exerciseId)
+  if (!exercise) return null
   const item = { exerciseId, version, phase, dose: (exercise[version] ?? exercise.standard).dose }
 
   if (added) {

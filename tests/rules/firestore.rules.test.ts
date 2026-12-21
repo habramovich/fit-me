@@ -586,6 +586,11 @@ describe('added exercises (008 rows 51–60)', () => {
   it('60. an uninvited user cannot add one', async () => {
     await assertFails(setDoc(ref(as(U)), exercise({ createdBy: U.uid })))
   })
+
+  it('61. a drawn figure can be asked for with a boolean', async () => {
+    await assertSucceeds(setDoc(ref(), exercise({ figureWanted: true })))
+    await assertFails(setDoc(ref(as(A), 'custom-f'), exercise({ figureWanted: 'yes' })))
+  })
 })
 
 describe('everything else', () => {

@@ -151,6 +151,13 @@ export function updateTrail(trail: string[], hash: string): string[] {
 let trail: string[] = typeof window === 'undefined' ? [] : [window.location.hash]
 
 /** Back to the previous in-app screen, or to `fallback` when the app was opened here. */
+/** Opens a route in place of the current screen, so Back skips it (e.g. a saved form). */
+export function replaceRoute(route: Route): void {
+  const hash = href(route)
+  trail = [...trail.slice(0, -1), hash]
+  window.location.replace(hash)
+}
+
 export function goBack(fallback: Route): void {
   if (trail.length >= 2) window.history.back()
   else navigate(fallback)
