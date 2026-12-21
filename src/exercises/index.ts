@@ -196,8 +196,24 @@ export const allExercises: readonly Exercise[] = [
 
 const byId = new Map(allExercises.map((e) => [e.id, e]))
 
+// Exercises added in the app (spec 008, research R2). The LibraryProvider keeps this in step with
+// Firestore; pure code reads it through getExercise and libraryExercises.
+let added: readonly Exercise[] = []
+let addedById = new Map<string, Exercise>()
+
+/** Replaces the exercises added in the app. Built-in ids always win. */
+export function setAddedExercises(list: readonly Exercise[]): void {
+  added = list.filter((e) => !byId.has(e.id))
+  addedById = new Map(added.map((e) => [e.id, e]))
+}
+
+/** Built-in exercises, then the ones added in the app. */
+export function libraryExercises(): readonly Exercise[] {
+  return added.length === 0 ? allExercises : [...allExercises, ...added]
+}
+
 export function getExercise(id: string): Exercise | undefined {
-  return byId.get(id)
+  return byId.get(id) ?? addedById.get(id)
 }
 
 export function getVersion(exercise: Exercise, key: VersionKey): Version | undefined {

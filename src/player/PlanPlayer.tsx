@@ -1,6 +1,7 @@
 // Plays a kept plan (spec 006 US1): loads (or makes) it, then hands its items to the player.
 // The loader unmounts once playing starts, so the plan isn't re-resolved mid-session.
 import { useEffect, useState } from 'react'
+import { useLibrary } from '../app/libraryContext'
 import { href, type PlanParams } from '../app/router'
 import { getExercise } from '../exercises'
 import type { HistorySummary } from '../planner/plan'
@@ -54,7 +55,8 @@ function PlanLoader({
   onReady: (start: Start) => void
 }) {
   const kept = useKeptPlan(plan.routine, plan.minutes, plan.focus ?? 'full', profile, history)
-  const ready = kept.status === 'ready' ? kept.plan : null
+  const library = useLibrary()
+  const ready = kept.status === 'ready' && library.ready ? kept.plan : null
   useEffect(() => {
     if (!ready) return
     onReady({

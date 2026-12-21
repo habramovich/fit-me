@@ -70,7 +70,8 @@ function checkVersion(v: Version) {
   expect(v.cues.length).toBeGreaterThanOrEqual(2)
   expect(v.cues.length).toBeLessThanOrEqual(3)
   expect(v.breathing.length).toBeGreaterThan(10)
-  checkFigure(v.figure, d.kind === 'reps')
+  expect(v.figure, 'every built-in has a figure').toBeDefined()
+  checkFigure(v.figure!, d.kind === 'reps')
 }
 
 describe('exercise library', () => {
@@ -123,10 +124,11 @@ describe('exercise library', () => {
           expect(v.secondsPerRep, 'repetitions need a time per rep').toBeGreaterThan(0)
         }
         if (pace === 'brisk') expect(e.technique, 'brisk is for cardio').toBe('cardio')
-        if (v.figure.holdAt !== undefined) {
+        const holdAt = v.figure?.holdAt
+        if (holdAt !== undefined) {
           expect(pace).toBe('hold')
-          expect(v.figure.holdAt).toBeGreaterThanOrEqual(1)
-          expect(v.figure.holdAt).toBeLessThan(v.figure.keyframes.length)
+          expect(holdAt).toBeGreaterThanOrEqual(1)
+          expect(holdAt).toBeLessThan(v.figure!.keyframes.length)
         }
       }
     })

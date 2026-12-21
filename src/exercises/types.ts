@@ -190,7 +190,10 @@ export interface Version {
   cues: string[]
   /** The breathing line, e.g. "Breathe out as you lift, in as you lower". */
   breathing: string
-  figure: FigureSpec
+  /** Every built-in exercise has a figure; exercises added in the app don't (spec 008). */
+  figure?: FigureSpec
+  /** Photo of an exercise added in the app: a JPEG data URL (spec 008). */
+  image?: string
   /** For time estimates of rep exercises. */
   secondsPerRep?: number
   /** Cardio: no jumping. */
@@ -218,7 +221,10 @@ export interface Exercise {
   standard: Version
   easier?: Version
   harder?: Version
+  /** Release batch of a built-in; 0 for exercises added in the app. */
   batch: number
+  /** Who added it, for exercises added in the app (spec 008). */
+  addedBy?: { uid: string; name: string }
   /** Only when the default from technique and dose is wrong (see `paceOf`). */
   pace?: Pace
 }

@@ -1,22 +1,24 @@
 import { useState } from 'react'
+import { useLibrary } from '../app/libraryContext'
 import { useMarks } from '../app/marksContext'
 import { href, navigate } from '../app/router'
 import { useSets } from '../app/setsContext'
 import { FOCUS_LABEL, FOCUS_ORDER, byFocus, type Focus } from '../exercises/focus'
 import type { Phase } from '../exercises/types'
 import { addItem } from '../sets/edit'
-import { allExercises, formatDose, formatRange, searchExercises } from '../exercises'
+import { formatDose, formatRange, searchExercises } from '../exercises'
 import { TECHNIQUES, TECHNIQUE_LABEL, type Technique } from '../exercises/types'
-import { Figure } from '../figure/Figure'
+import { ExerciseVisual } from './ExerciseVisual'
 import { Heart, TechniqueTag } from './parts'
 
-type Filter = 'all' | 'favourites' | Technique
+type Filter = 'all' | 'favourites' | 'added' | Technique
 
 const PHASE_WORD: Record<Phase, string> = { warmup: 'warm-up', main: 'main', cooldown: 'cool-down' }
 
 /** The Library; with `addTo`, each card adds the exercise to that set (spec 004 FR-006). */
 export function Library({ addTo, phase = 'main' }: { addTo?: string; phase?: Phase } = {}) {
   const { marks, setMark } = useMarks()
+  const { all } = useLibrary()
   const { sets, saveItems } = useSets()
   const target = addTo ? sets?.find((s) => s.id === addTo) : undefined
   const [addedCount, setAddedCount] = useState<Record<string, number>>({})
@@ -25,9 +27,10 @@ export function Library({ addTo, phase = 'main' }: { addTo?: string; phase?: Pha
   /** A body focus (013): only exercises that suit it, fully fitting ones first. */
   const [focus, setFocus] = useState<Focus>('full')
 
-  const matching = searchExercises(query).filter((e) => {
+  const matching = searchExercises(query, all).filter((e) => {
     if (filter === 'all') return true
     if (filter === 'favourites') return marks[e.id] === 'favourite'
+    if (filter === 'added') return e.addedBy !== undefined
     return e.technique === filter
   })
   const shown = byFocus(matching, focus)
@@ -35,6 +38,7 @@ export function Library({ addTo, phase = 'main' }: { addTo?: string; phase?: Pha
   const chips: { id: Filter; label: string }[] = [
     { id: 'all', label: 'All' },
     { id: 'favourites', label: 'Favourites' },
+    { id: 'added', label: 'Added' },
     ...TECHNIQUES.map((t) => ({ id: t, label: TECHNIQUE_LABEL[t] })),
   ]
 
@@ -57,9 +61,15 @@ export function Library({ addTo, phase = 'main' }: { addTo?: string; phase?: Pha
       <header className="row-between">
         <h1>Library</h1>
         <span className="muted" aria-live="polite">
-          {shown.length} of {allExercises.length}
+          {shown.length} of {all.length}
         </span>
       </header>
+
+      {!target && (
+        <a className="btn btn--outline" href={href({ name: 'exerciseForm' })}>
+          + Add exercise
+        </a>
+      )}
 
       <div className="field">
         <label htmlFor="lib-search">Search exercises</label>
@@ -122,12 +132,20 @@ export function Library({ addTo, phase = 'main' }: { addTo?: string; phase?: Pha
             return (
               <li key={e.id} className={mark === 'notForMe' ? 'ex-card ex-card--muted' : 'ex-card'}>
                 <a href={href({ name: 'exercise', id: e.id })} className="ex-card__link">
-                  <Figure spec={e.standard.figure} thumbnail className="ex-card__figure" />
+                  <ExerciseVisual
+                    exercise={e}
+                    version={e.standard}
+                    thumbnail
+                    className="ex-card__figure"
+                  />
                   <span className="ex-card__name">{e.name}</span>
                   <span className="ex-card__meta">
                     <TechniqueTag technique={e.technique} />
                     {mark === 'notForMe' && <span className="tag tag--plain">Not for me</span>}
                   </span>
+                  {e.addedBy && (
+                    <span className="added-by muted">Added by {e.addedBy.name}</span>
+                  )}
                   <span className="ex-card__dose">
                     {formatDose(e.standard.dose)}
                     <span className="muted"> · {formatRange(e.standard.dose)}</span>

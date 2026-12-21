@@ -1208,3 +1208,88 @@
 .starter__parts dd {
   margin: 0;
 }
+
+/* Exercises added in the app (008): photo or plain card instead of a figure */
+.ex-visual {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ex-visual__photo,
+.ex-visual__plain {
+  display: block;
+  width: 100%;
+  aspect-ratio: 250 / 180;
+  border-radius: 10px;
+}
+
+.ex-visual__photo {
+  object-fit: cover;
+  background: var(--bg);
+}
+
+.ex-visual__plain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 1.125rem;
+}
+
+.ex-visual--thumb .ex-visual__photo,
+.ex-visual--thumb .ex-visual__plain {
+  border-radius: 8px;
+}
+
+.ex-visual__plain--yoga {
+  background: var(--yoga-bg);
+  color: var(--yoga-fg);
+}
+.ex-visual__plain--taichi {
+  background: var(--taichi-bg);
+  color: var(--taichi-fg);
+}
+.ex-visual__plain--strength {
+  background: var(--strength-bg);
+  color: var(--strength-fg);
+}
+.ex-visual__plain--mobility {
+  background: var(--mobility-bg);
+  color: var(--mobility-fg);
+}
+.ex-visual__plain--cardio {
+  background: var(--cardio-bg);
+  color: var(--cardio-fg);
+}
+
+.added-by {
+  font-size: 0.8125rem;
+}
+
+.photo-pick {
+  display: grid;
+  gap: 8px;
+}
+
+.photo-pick__preview {
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 250 / 180;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.field__error {
+  color: var(--error);
+  font-size: 0.875rem;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 10px;
+}

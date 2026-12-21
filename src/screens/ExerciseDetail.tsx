@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { goBack, href } from '../app/router'
+import { useLibrary } from '../app/libraryContext'
+import { goBack, href, navigate } from '../app/router'
 import { saveProfile } from '../data/repo/users'
 import {
   EXERCISE_EQUIPMENT_LABEL,
@@ -9,12 +10,12 @@ import {
   paceOf,
 } from '../exercises'
 import { BODY_AREA_LABEL, type Phase, type VersionKey } from '../exercises/types'
-import { Figure } from '../figure/Figure'
 import { PoseStripIfShown, PosesToggle } from '../figure/PoseStrip'
 import type { Profile } from '../profile/types'
 import { PHASE_ORDER } from '../sets/edit'
 import { AddToSet } from './AddToSet'
 import { ChipMulti } from './controls'
+import { ExerciseVisual } from './ExerciseVisual'
 import { ADVICE_NOTE, MarkButtons, PaceTag, TechniqueTag } from './parts'
 
 const VERSION_LABEL: Record<VersionKey, string> = {
@@ -39,9 +40,11 @@ export function ExerciseDetail({
   uid: string
   profile: Profile
 }) {
+  const library = useLibrary()
   const exercise = getExercise(id)
   const [versionKey, setVersionKey] = useState<VersionKey>('standard')
   const [adding, setAdding] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   const back = (
     <button
@@ -60,13 +63,17 @@ export function ExerciseDetail({
     return (
       <main className="screen">
         {back}
-        <p>That exercise isn’t in the library.</p>
+        <p className={library.ready ? undefined : 'muted'}>
+          {library.ready ? 'That exercise isn’t in the library.' : 'Loading…'}
+        </p>
       </main>
     )
   }
 
   const version = exercise[versionKey] ?? exercise.standard
   const missing = !exercise[versionKey]
+  const singleVersion = !exercise.easier && !exercise.harder
+  const mine = exercise.addedBy !== undefined && exercise.addedBy.uid === library.uid
   const prefs = profile.phasePrefs[exercise.id] ?? []
   const setPrefs = (next: Phase[]) =>
     void saveProfile(uid, { phasePrefs: { [exercise.id]: next } }).catch(() => {})
@@ -76,16 +83,17 @@ export function ExerciseDetail({
       {back}
 
       <div className="card figure-card">
-        <Figure
+        <ExerciseVisual
           key={versionKey}
-          spec={version.figure}
-          breathing={version.breathing}
+          exercise={exercise}
+          version={version}
+          breathing={version.figure ? version.breathing : undefined}
           pace={paceOf(exercise, version)}
           secondsPerRep={version.secondsPerRep}
         />
-        <PoseStripIfShown spec={version.figure} />
+        {version.figure && <PoseStripIfShown spec={version.figure} />}
       </div>
-      <PosesToggle />
+      {version.figure && <PosesToggle />}
 
       <header className="stack-sm">
         <div className="row-wrap">
@@ -94,12 +102,59 @@ export function ExerciseDetail({
           <span className="tag tag--plain">{LEVEL_LABEL[exercise.level]}</span>
         </div>
         <h1>{exercise.name}</h1>
+        {exercise.addedBy && (
+          <p className="added-by muted">
+            Added by {mine ? 'you' : exercise.addedBy.name}
+          </p>
+        )}
         <p className="dose-line">
           <strong>{formatDose(version.dose)}</strong>{' '}
           <span className="muted">· {formatRange(version.dose)}</span>
         </p>
       </header>
 
+      {mine &&
+        (confirmDelete ? (
+          <div className="card stack-sm" role="alertdialog" aria-labelledby="del-h">
+            <p id="del-h">
+              Delete <strong>{exercise.name}</strong> for everyone? Sets that use it will skip it.
+            </p>
+            <div className="row-wrap">
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  library.remove(exercise.id)
+                  navigate({ name: 'library' })
+                }}
+              >
+                Delete
+              </button>
+              <button
+                type="button"
+                className="btn btn--outline"
+                onClick={() => setConfirmDelete(false)}
+              >
+                Keep it
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="row-wrap">
+            <a className="btn btn--outline" href={href({ name: 'exerciseForm', id: exercise.id })}>
+              Edit
+            </a>
+            <button
+              type="button"
+              className="btn btn--outline"
+              onClick={() => setConfirmDelete(true)}
+            >
+              Delete
+            </button>
+          </div>
+        ))}
+
+      {!singleVersion && (
       <section className="stack-sm" aria-labelledby="ver-h">
         <h2 id="ver-h">Version</h2>
         <div className="segmented" role="group" aria-label="Version">
@@ -121,6 +176,7 @@ export function ExerciseDetail({
           </p>
         )}
       </section>
+      )}
 
       <section className="stack-sm" aria-labelledby="how-h">
         <h2 id="how-h">How to</h2>
