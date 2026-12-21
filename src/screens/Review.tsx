@@ -44,7 +44,7 @@ export function Review() {
                 <div key={k} className="stack-sm">
                   <h3 className="small">{k[0].toUpperCase() + k.slice(1)}</h3>
                   <Figure
-                    spec={v.figure}
+                    spec={v.figure!}
                     breathing={v.breathing}
                     pace={paceOf(e, v)}
                     secondsPerRep={v.secondsPerRep}

@@ -17,6 +17,8 @@ export type Route =
   | { name: 'library'; addTo?: string; phase?: Phase }
   | { name: 'set'; id: string }
   | { name: 'exercise'; id: string }
+  /** Add (no id) or edit an exercise added in the app (spec 008). */
+  | { name: 'exerciseForm'; id?: string }
   | { name: 'plan'; plan: PlanParams }
   | { name: 'player'; routine: string; version?: string; plan?: PlanParams }
   | { name: 'setup'; step: number }
@@ -56,6 +58,10 @@ export function parseRoute(hash: string): Route {
   const params = new URLSearchParams(query)
   switch (parts[0]) {
     case 'library':
+      if (parts[1] === 'new') return { name: 'exerciseForm' }
+      if (parts[1] && parts[2] === 'edit') {
+        return { name: 'exerciseForm', id: decodeURIComponent(parts[1]) }
+      }
       if (parts[1]) return { name: 'exercise', id: decodeURIComponent(parts[1]) }
       return params.get('addTo')
         ? {
@@ -104,6 +110,8 @@ export function href(route: Route): string {
   switch (route.name) {
     case 'exercise':
       return `#/library/${encodeURIComponent(route.id)}`
+    case 'exerciseForm':
+      return route.id ? `#/library/${encodeURIComponent(route.id)}/edit` : '#/library/new'
     case 'library':
       return route.addTo
         ? `#/library?${new URLSearchParams({ addTo: route.addTo, phase: route.phase ?? 'main' })}`
@@ -143,6 +151,13 @@ export function updateTrail(trail: string[], hash: string): string[] {
 let trail: string[] = typeof window === 'undefined' ? [] : [window.location.hash]
 
 /** Back to the previous in-app screen, or to `fallback` when the app was opened here. */
+/** Opens a route in place of the current screen, so Back skips it (e.g. a saved form). */
+export function replaceRoute(route: Route): void {
+  const hash = href(route)
+  trail = [...trail.slice(0, -1), hash]
+  window.location.replace(hash)
+}
+
 export function goBack(fallback: Route): void {
   if (trail.length >= 2) window.history.back()
   else navigate(fallback)

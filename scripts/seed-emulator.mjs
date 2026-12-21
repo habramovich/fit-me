@@ -4,7 +4,7 @@
 const host = process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'
 const base = `http://${host}/v1/projects/demo-fitme/databases/(default)/documents`
 
-const invited = ['invited@example.com']
+const invited = ['invited@example.com', 'friend@example.com']
 
 for (const email of invited) {
   const res = await fetch(`${base}/allowlist/${encodeURIComponent(email)}`, {

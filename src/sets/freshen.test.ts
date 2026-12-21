@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Marks } from '../data/repo/marks'
 import type { SavedSet } from '../data/repo/sets'
 import { allExercises, estimateSeconds, getExercise } from '../exercises'
+import { fromDoc } from '../exercises/custom'
 import type { BodyArea, Dose, Intensity, Phase } from '../exercises/types'
 import { EMPTY_HISTORY, eligible, fitsPhase, makePlan } from '../planner/plan'
 import { ROUTINE_ORDER } from '../planner/routines'
@@ -556,5 +557,34 @@ describe('reviewSet (US3)', () => {
     )
     expect(r.worked).toEqual([])
     expect(r.techniques).toEqual([])
+  })
+})
+
+describe('exercises added in the app (spec 008)', () => {
+  const added = fromDoc('custom-towel', {
+    name: 'Towel hip opener',
+    technique: 'mobility',
+    worksAreas: ['hips'],
+    equipment: ['none'],
+    position: 'lying',
+    level: 'beginner',
+    intensity: 'gentle',
+    phases: ['warmup', 'main', 'cooldown'],
+    dose: { kind: 'reps', reps: 8, range: [6, 10], sets: 1, perSide: true },
+    steps: ['Open the knee out and back.'],
+    createdBy: 'alice',
+    createdByName: 'Alice',
+  })!
+  const library = [...allExercises, added]
+  const sets = ROUTINE_ORDER.flatMap((r) =>
+    DATES.map((d) => planned(r, 15, d, PROFILE)).filter((s): s is TestSet => s !== null),
+  )
+
+  it('can be suggested, but never when marked Not for me', () => {
+    const ideas = (marks: Marks) =>
+      sets.flatMap((s) => DATES.flatMap((today) => suggest(input(s, { library, today, marks }))))
+    const ids = (list: Suggestion[]) => list.map((x) => x.item.exerciseId)
+    expect(ids(ideas({}))).toContain(added.id)
+    expect(ids(ideas({ [added.id]: 'notForMe' }))).not.toContain(added.id)
   })
 })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { allExercises, getExercise } from './index'
+import { fromDoc } from './custom'
 import { FOCUS_ORDER, byFocus, focusFit, fitsFocus, isFocus, type Focus } from './focus'
 
 const fit = (id: string, focus: Focus) => focusFit(getExercise(id)!, focus)
@@ -80,5 +81,22 @@ describe('byFocus', () => {
 
   it('returns everything for Full body, in library order', () => {
     expect(byFocus(allExercises, 'full').map((e) => e.id)).toEqual(allExercises.map((e) => e.id))
+  })
+})
+
+describe('exercises added in the app (spec 008)', () => {
+  it('get their focuses from their areas, technique and tags, primary area first', () => {
+    const e = fromDoc('custom-x', {
+      name: 'Towel hip opener',
+      technique: 'mobility',
+      worksAreas: ['hips', 'lowerBack'],
+      tags: ['balance'],
+      dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: true },
+    })!
+    expect(focusFit(e, 'legs')).toBe(2)
+    expect(focusFit(e, 'back')).toBe(1)
+    expect(focusFit(e, 'core')).toBe(0)
+    expect(focusFit(e, 'mobility')).toBe(2)
+    expect(focusFit(e, 'balance')).toBe(2)
   })
 })

@@ -484,6 +484,115 @@ describe('attendance (010 rows 47–50)', () => {
   })
 })
 
+describe('added exercises (008 rows 51–60)', () => {
+  const exercise = (over: Record<string, unknown> = {}) => ({
+    schemaVersion: 1,
+    createdBy: A.uid,
+    createdByName: 'Alice',
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    name: 'Towel calf stretch',
+    technique: 'mobility',
+    worksAreas: ['calves'],
+    loadsAreas: [],
+    equipment: ['none'],
+    position: 'standing',
+    level: 'beginner',
+    intensity: 'gentle',
+    phases: ['warmup'],
+    tags: [],
+    dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: true },
+    secondsPerRep: 4,
+    steps: ['Loop a towel round your foot.', 'Pull gently.'],
+    cues: ['Knee straight'],
+    breathing: '',
+    ...over,
+  })
+  const ref = (db = as(A), id = 'custom-e') => doc(db, 'customExercises', id)
+  const seed = () =>
+    env.withSecurityRulesDisabled((ctx) => setDoc(ref(ctx.firestore()), exercise()))
+
+  it('51. every invited person can read and list them', async () => {
+    await seed()
+    for (const p of [A, B]) {
+      await assertSucceeds(getDoc(ref(as(p))))
+      await assertSucceeds(getDocs(collection(as(p), 'customExercises')))
+    }
+  })
+
+  it('52. uninvited, unverified and signed-out people cannot', async () => {
+    await seed()
+    const anon = env.unauthenticatedContext().firestore()
+    for (const db of [as(U), as(X, false), anon]) {
+      await assertFails(getDoc(ref(db)))
+      await assertFails(getDocs(collection(db, 'customExercises')))
+    }
+  })
+
+  it('53. A can add a valid exercise as themselves, with or without a photo', async () => {
+    await assertSucceeds(setDoc(ref(), exercise()))
+    await assertSucceeds(
+      setDoc(ref(as(A), 'custom-p'), exercise({ image: 'data:image/jpeg;base64,/9j/4AAQ' })),
+    )
+  })
+
+  it('54. A cannot add one in B’s name', async () => {
+    await assertFails(setDoc(ref(), exercise({ createdBy: B.uid })))
+  })
+
+  it('55. the shape is checked', async () => {
+    const bad = [
+      { extra: true },
+      { technique: 'pilates' },
+      { name: '' },
+      { name: 'x'.repeat(61) },
+      { worksAreas: [] },
+      { phases: [] },
+      { phases: ['afterwards'] },
+      { steps: [] },
+      { steps: Array.from({ length: 11 }, () => 'Step') },
+      { cues: Array.from({ length: 6 }, () => 'Cue') },
+      { dose: { kind: 'distance' } },
+      { schemaVersion: 2 },
+    ]
+    for (const over of bad) await assertFails(setDoc(ref(), exercise(over)))
+  })
+
+  it('56. a photo must be a small JPEG data URL', async () => {
+    const big = 'data:image/jpeg;base64,' + 'A'.repeat(200_000)
+    await assertFails(setDoc(ref(), exercise({ image: big })))
+    await assertFails(setDoc(ref(), exercise({ image: 'data:image/png;base64,iVBOR' })))
+    await assertFails(setDoc(ref(), exercise({ image: 'https://example.com/x.jpg' })))
+  })
+
+  it('57. A can change and delete their own exercise', async () => {
+    await seed()
+    await assertSucceeds(updateDoc(ref(), { name: 'Calf stretch', updatedAt: new Date() }))
+    await assertSucceeds(deleteDoc(ref()))
+  })
+
+  it('58. A cannot hand an exercise to someone else', async () => {
+    await seed()
+    await assertFails(updateDoc(ref(), { createdBy: B.uid }))
+  })
+
+  it('59. B cannot change or delete A’s exercise', async () => {
+    await seed()
+    await assertFails(updateDoc(ref(as(B)), { name: 'Mine now' }))
+    await assertFails(setDoc(ref(as(B)), exercise({ createdBy: B.uid })))
+    await assertFails(deleteDoc(ref(as(B))))
+  })
+
+  it('60. an uninvited user cannot add one', async () => {
+    await assertFails(setDoc(ref(as(U)), exercise({ createdBy: U.uid })))
+  })
+
+  it('61. a drawn figure can be asked for with a boolean', async () => {
+    await assertSucceeds(setDoc(ref(), exercise({ figureWanted: true })))
+    await assertFails(setDoc(ref(as(A), 'custom-f'), exercise({ figureWanted: 'yes' })))
+  })
+})
+
 describe('everything else', () => {
   it('16. any other collection is denied', async () => {
     const db = as(A)

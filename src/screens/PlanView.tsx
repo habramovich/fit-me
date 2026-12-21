@@ -1,6 +1,7 @@
 // The planned session: reasons, Swap, Reshuffle, Save as set, Start (spec 003 US2; 004 US1).
 // The plan is kept until it's done or changed here (spec 006 US1).
 import { useEffect, useRef, useState } from 'react'
+import { useLibrary } from '../app/libraryContext'
 import { usePlans } from '../app/plansContext'
 import { href, navigate, type PlanParams } from '../app/router'
 import { useSets } from '../app/setsContext'
@@ -8,7 +9,7 @@ import { fromPlan } from '../sets/edit'
 import { formatDose, getExercise } from '../exercises'
 import { FOCUS_LABEL } from '../exercises/focus'
 import type { Phase } from '../exercises/types'
-import { Figure } from '../figure/Figure'
+import { ExerciseVisual } from './ExerciseVisual'
 import { plannedLabel } from '../planner/history'
 import { effectiveFocus, type HistorySummary } from '../planner/plan'
 import { ROUTINES } from '../planner/routines'
@@ -37,6 +38,8 @@ export function PlanView({
   const focus = effectiveFocus({ routine: params.routine, focus: params.focus })
   const kept = useKeptPlan(params.routine, params.minutes, focus, profile, history)
   const { viewed } = usePlans()
+  // Re-render when exercises added in the app change (spec 008).
+  useLibrary()
   const routine = ROUTINES[params.routine]
   /** "Strength keeper · Core": the session type, and the focus when there is one. */
   const title = focus === 'full' ? routine.name : `${routine.name} · ${FOCUS_LABEL[focus]}`
@@ -128,7 +131,8 @@ export function PlanView({
 
       <ol className="plan-list">
         {plan.items.map((item, i) => {
-          const e = getExercise(item.exerciseId)!
+          const e = getExercise(item.exerciseId)
+          if (!e) return null
           const v = e[item.version] ?? e.standard
           const heading =
             i === 0 || plan.items[i - 1].phase !== item.phase ? PHASE_LABEL[item.phase] : null
@@ -141,7 +145,7 @@ export function PlanView({
                   className="plan-item__figure"
                   aria-label={`About ${e.name}`}
                 >
-                  <Figure spec={v.figure} thumbnail />
+                  <ExerciseVisual exercise={e} version={v} thumbnail />
                 </a>
                 <div className="plan-item__body">
                   <span className="plan-item__name">

@@ -287,7 +287,7 @@ it('renders figures', () => {
   for (const e of allExercises) {
     if (only && !only.includes(e.id)) continue
     const figures = [
-      ...new Set([e.easier, e.standard, e.harder].filter(Boolean).map((v) => v!.figure)),
+      ...new Set([e.easier, e.standard, e.harder].filter(Boolean).map((v) => v!.figure!)),
     ]
     const cols = Math.max(...figures.map((f) => f.keyframes.length))
     const W = cols * TW + (cols - 1) * GAP

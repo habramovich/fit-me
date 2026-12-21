@@ -9,6 +9,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore'
 import { db } from '../../firebase'
+import { canonicalId } from '../../exercises'
 import type { SetItem } from '../../sets/edit'
 
 export const SET_SCHEMA_VERSION = 1
@@ -36,7 +37,11 @@ export function watchSets(
           id: d.id,
           name: (data.name as string) ?? 'Untitled',
           source: (data.source as string) ?? 'manual',
-          items: (data.items as SetItem[] | undefined) ?? [],
+          // A replaced added exercise reads as its built-in (spec 008 R13).
+          items: ((data.items as SetItem[] | undefined) ?? []).map((i) => ({
+            ...i,
+            exerciseId: canonicalId(i.exerciseId),
+          })),
           updatedAt: (data.updatedAt as Timestamp | null)?.toDate() ?? null,
         }
       })

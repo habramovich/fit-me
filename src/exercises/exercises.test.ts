@@ -70,7 +70,8 @@ function checkVersion(v: Version) {
   expect(v.cues.length).toBeGreaterThanOrEqual(2)
   expect(v.cues.length).toBeLessThanOrEqual(3)
   expect(v.breathing.length).toBeGreaterThan(10)
-  checkFigure(v.figure, d.kind === 'reps')
+  expect(v.figure, 'every built-in has a figure').toBeDefined()
+  checkFigure(v.figure!, d.kind === 'reps')
 }
 
 describe('exercise library', () => {
@@ -78,6 +79,16 @@ describe('exercise library', () => {
     const ids = allExercises.map((e) => e.id)
     expect(new Set(ids).size).toBe(ids.length)
     ids.forEach((id) => expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/))
+  })
+
+  it('replaces only added exercises, each at most once, with who suggested it (008 R13)', () => {
+    const replaced = allExercises.flatMap((e) => e.replaces ?? [])
+    expect(new Set(replaced).size).toBe(replaced.length)
+    for (const id of replaced) expect(id).toMatch(/^custom-[A-Za-z0-9]+$/)
+    for (const e of allExercises.filter((x) => x.replaces?.length)) {
+      expect(e.suggestedBy, e.id).toBeTruthy()
+      expect(e.addedBy, e.id).toBeUndefined()
+    }
   })
 
   it('contains the owner’s eight favourites (FR-007)', () => {
@@ -123,10 +134,11 @@ describe('exercise library', () => {
           expect(v.secondsPerRep, 'repetitions need a time per rep').toBeGreaterThan(0)
         }
         if (pace === 'brisk') expect(e.technique, 'brisk is for cardio').toBe('cardio')
-        if (v.figure.holdAt !== undefined) {
+        const holdAt = v.figure?.holdAt
+        if (holdAt !== undefined) {
           expect(pace).toBe('hold')
-          expect(v.figure.holdAt).toBeGreaterThanOrEqual(1)
-          expect(v.figure.holdAt).toBeLessThan(v.figure.keyframes.length)
+          expect(holdAt).toBeGreaterThanOrEqual(1)
+          expect(holdAt).toBeLessThan(v.figure!.keyframes.length)
         }
       }
     })
@@ -243,7 +255,7 @@ describe('kettlebell exercises (012)', () => {
 
   it('draws the bell in every version of a kettlebell exercise', () => {
     for (const e of allExercises.filter((x) => versions(x).some((v) => needsBell(x, v)))) {
-      for (const v of versions(e)) expect(v.figure.props?.bell, e.id).toBeDefined()
+      for (const v of versions(e)) expect(v.figure?.props?.bell, e.id).toBeDefined()
     }
   })
 })

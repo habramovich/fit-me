@@ -156,12 +156,12 @@ export function chooseVersion(
   if (goEasy || aboveLevel) preferred = ['easier', 'standard']
   else if (profile.level === 'advanced') preferred = ['harder', 'standard', 'easier']
   else preferred = ['standard', 'easier', 'harder']
-  // Cardio below advanced: low-impact only when there is a choice (FR-009), keeping the usual
-  // order among low-impact versions (standard before easier unless going easy).
+  // Cardio below advanced: low-impact only (FR-009), keeping the usual order among low-impact
+  // versions (standard before easier unless going easy). Every built-in has one; an exercise
+  // added in the app has none, so it is left out (spec 008).
   if (e.technique === 'cardio' && profile.level !== 'advanced') {
     const all: VersionKey[] = [...preferred, ...(['easier', 'standard', 'harder'] as const)]
-    const low = [...new Set(all)].filter((k) => e[k]?.lowImpact)
-    if (low.length > 0) preferred = low
+    preferred = [...new Set(all)].filter((k) => e[k]?.lowImpact)
   }
   const have = new Set<string>(['none', ...profile.equipment])
   for (const key of preferred) {

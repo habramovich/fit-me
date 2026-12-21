@@ -25,6 +25,9 @@ import { Songs } from '../screens/Songs'
 import { Today } from '../screens/Today'
 import { setAudioWanted } from '../sound/engine'
 import { SoundPrefsContext, type SoundPrefs } from '../sound/prefs'
+import { firstName } from '../exercises/custom'
+import { ExerciseForm } from '../screens/ExerciseForm'
+import { LibraryProvider } from './library'
 import { MarksProvider } from './marks'
 import { PlansProvider } from './plans'
 import { ScheduleProvider } from './schedule'
@@ -78,6 +81,9 @@ export function Shell({ user, record }: { user: SessionUser; record: UserRecord 
       break
     case 'exercise':
       screen = <ExerciseDetail id={effective.id} uid={user.uid} profile={profile} />
+      break
+    case 'exerciseForm':
+      screen = <ExerciseForm key={effective.id ?? 'new'} id={effective.id} />
       break
     case 'plan':
       screen = <PlanView params={effective.plan} profile={plannerProfile} history={history} />
@@ -156,23 +162,25 @@ export function Shell({ user, record }: { user: SessionUser; record: UserRecord 
 
   const fullScreen = effective.name === 'player' || effective.name === 'setup'
   return (
-    <MarksProvider uid={user.uid}>
-      <SetsProvider uid={user.uid}>
-        <PlansProvider uid={user.uid}>
-          <ScheduleProvider uid={user.uid}>
-            <FigureStyleContext.Provider value={profile.figureStyle}>
-              <SoundPrefsContext.Provider value={sound}>
-                <PosesPrefContext.Provider value={poses}>
-                  <div className={fullScreen ? 'shell shell--full' : 'shell'}>
-                    {screen}
-                    {!fullScreen && <TabBar route={effective} />}
-                  </div>
-                </PosesPrefContext.Provider>
-              </SoundPrefsContext.Provider>
-            </FigureStyleContext.Provider>
-          </ScheduleProvider>
-        </PlansProvider>
-      </SetsProvider>
-    </MarksProvider>
+    <LibraryProvider uid={user.uid} name={firstName(record?.displayName || user.displayName)}>
+      <MarksProvider uid={user.uid}>
+        <SetsProvider uid={user.uid}>
+          <PlansProvider uid={user.uid}>
+            <ScheduleProvider uid={user.uid}>
+              <FigureStyleContext.Provider value={profile.figureStyle}>
+                <SoundPrefsContext.Provider value={sound}>
+                  <PosesPrefContext.Provider value={poses}>
+                    <div className={fullScreen ? 'shell shell--full' : 'shell'}>
+                      {screen}
+                      {!fullScreen && <TabBar route={effective} />}
+                    </div>
+                  </PosesPrefContext.Provider>
+                </SoundPrefsContext.Provider>
+              </FigureStyleContext.Provider>
+            </ScheduleProvider>
+          </PlansProvider>
+        </SetsProvider>
+      </MarksProvider>
+    </LibraryProvider>
   )
 }

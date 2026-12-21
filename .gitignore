@@ -15,6 +15,9 @@ npm-debug.log*
 # Figure review renders (npm run render:figures)
 figure-renders/
 
+# Requests for drawn figures of added exercises (npm run figure-requests)
+figure-requests/
+
 # Env files
 .env
 .env.*

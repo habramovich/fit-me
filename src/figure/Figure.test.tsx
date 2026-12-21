@@ -7,7 +7,7 @@ import { PoseStrip, PoseStripIfShown, PosesToggle } from './PoseStrip'
 import { PosesPrefContext } from './poses'
 import { FigureStyleContext } from './style'
 
-const spec = warriorTwo.standard.figure
+const spec = warriorTwo.standard.figure!
 const isDoodle = (c: HTMLElement) =>
   c.querySelector('figure')!.classList.contains('fm-figure--doodle')
 

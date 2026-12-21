@@ -290,7 +290,8 @@ export function routineLabel(routine: string, setName: (id: string) => string | 
   if (routine.startsWith('plan:')) {
     return ROUTINES[routine.slice(5) as RoutineId]?.name ?? 'Planned session'
   }
-  if (routine.startsWith('single:')) return getExercise(routine.slice(7))?.name ?? 'One exercise'
+  if (routine.startsWith('single:'))
+    return getExercise(routine.slice(7))?.name ?? 'Deleted exercise'
   if (routine.startsWith('set:')) return setName(routine.slice(4)) ?? 'Saved set'
   return 'Session'
 }

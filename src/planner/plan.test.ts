@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { allExercises, getExercise } from '../exercises'
+import { fromDoc } from '../exercises/custom'
 import { FOCUS_ORDER, focusFit, type Focus } from '../exercises/focus'
 import type { BodyArea, Exercise, Technique, Version } from '../exercises/types'
 import { DEFAULT_PROFILE, type Profile, type RoutineId } from '../profile/types'
@@ -833,5 +834,72 @@ describe('classes (spec 010 US4)', () => {
     expect(coverNotes('calm', [{ ...pilates, when: 'yesterday' }])).toEqual([
       'Lighter on strength: Pilates yesterday.',
     ])
+  })
+})
+
+describe('exercises added in the app (spec 008 US3)', () => {
+  const towel = fromDoc('custom-towel', {
+    name: 'Towel hip opener',
+    technique: 'mobility',
+    worksAreas: ['hips'],
+    loadsAreas: ['knees'],
+    equipment: ['none'],
+    position: 'lying',
+    level: 'beginner',
+    intensity: 'gentle',
+    phases: ['warmup', 'main'],
+    tags: [],
+    dose: { kind: 'reps', reps: 8, range: [6, 10], sets: 1, perSide: true },
+    secondsPerRep: 4,
+    steps: ['Lie on your back with a towel round one foot.', 'Open the knee out and back.'],
+    cues: [],
+    breathing: '',
+    createdBy: 'alice',
+    createdByName: 'Alice',
+  })!
+  const library = [...allExercises, towel]
+  const hipsProfile: Profile = { ...DEFAULT_PROFILE, setupDone: true, focusAreas: ['hips'] }
+  /** 50 Calm mornings over different days and generations (SC-005). */
+  const plans = (over: Partial<PlanInput>) =>
+    Array.from({ length: 50 }, (_, i) =>
+      makePlan(
+        input({
+          library,
+          profile: hipsProfile,
+          today: `2026-12-${String((i % 28) + 1).padStart(2, '0')}`,
+          generation: Math.floor(i / 28),
+          ...over,
+        }),
+      ),
+    )
+  const chosen = (over: Partial<PlanInput> = {}) =>
+    plans(over).some((r) => r.kind === 'plan' && r.items.some((i) => i.exerciseId === towel.id))
+
+  it('can be chosen like a built-in, with a reason', () => {
+    expect(chosen()).toBe(true)
+    const r = plans({}).find(
+      (x) => x.kind === 'plan' && x.items.some((i) => i.exerciseId === towel.id),
+    )
+    const item = plan(r!).items.find((i) => i.exerciseId === towel.id)!
+    expect(item.reason).toBeTruthy()
+    expect(item.version).toBe('standard')
+  })
+
+  it('is never chosen when Not for me or straining an avoided area (SC-005)', () => {
+    expect(chosen({ marks: { [towel.id]: 'notForMe' } })).toBe(false)
+    expect(chosen({ profile: { ...hipsProfile, avoidAreas: ['knees'] } })).toBe(false)
+  })
+
+  it('keeps its only version where a plan would go easy (FR-011)', () => {
+    const easy = { ...hipsProfile, goEasyAreas: ['knees'] as BodyArea[] }
+    expect(chooseVersion(towel, easy, ROUTINES.calm)).toBe('standard')
+  })
+
+  it('is left out of cardio below advanced, having no low-impact version', () => {
+    const jacks: Exercise = { ...towel, id: 'custom-jacks', technique: 'cardio' }
+    expect(chooseVersion(jacks, hipsProfile, ROUTINES.cardio)).toBeNull()
+    expect(chooseVersion(jacks, { ...hipsProfile, level: 'advanced' }, ROUTINES.cardio)).toBe(
+      'standard',
+    )
   })
 })

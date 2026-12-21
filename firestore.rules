@@ -110,6 +110,56 @@ service cloud.firestore {
       }
     }
 
+    // Exercises added in the app (008): the one shared collection (constitution 3.0.0, V).
+    // Every invited person reads them; only the person who added one may change or delete it.
+    // Rows 51–61 in specs/008-custom-exercises/contracts/firestore-access.md.
+    function validExercise(d) {
+      return d.keys().hasAll(['schemaVersion', 'createdBy', 'createdByName', 'createdAt',
+          'updatedAt', 'name', 'technique', 'worksAreas', 'loadsAreas', 'equipment', 'position',
+          'level', 'intensity', 'phases', 'tags', 'dose', 'secondsPerRep', 'steps', 'cues',
+          'breathing'])
+        && d.keys().hasOnly(['schemaVersion', 'createdBy', 'createdByName', 'createdAt',
+          'updatedAt', 'name', 'technique', 'worksAreas', 'loadsAreas', 'equipment', 'position',
+          'level', 'intensity', 'phases', 'tags', 'dose', 'secondsPerRep', 'steps', 'cues',
+          'breathing', 'image', 'figureWanted'])
+        && d.schemaVersion == 1
+        && d.createdByName is string && d.createdByName.size() >= 1
+        && d.createdByName.size() <= 40
+        && d.createdAt is timestamp && d.updatedAt is timestamp
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+        && d.technique in ['yoga', 'taichi', 'strength', 'mobility', 'stretching', 'cardio']
+        && d.position in ['standing', 'seated', 'kneeling', 'lying']
+        && d.level in ['beginner', 'intermediate', 'advanced']
+        && d.intensity in ['gentle', 'moderate', 'vigorous']
+        && d.worksAreas is list && d.worksAreas.size() >= 1 && d.worksAreas.size() <= 16
+        && d.loadsAreas is list && d.loadsAreas.size() <= 16
+        && d.equipment is list && d.equipment.size() >= 1
+        && d.equipment.hasOnly(['none', 'mat', 'chair', 'wall', 'band', 'kettlebell'])
+        && d.phases is list && d.phases.size() >= 1
+        && d.phases.hasOnly(['warmup', 'main', 'cooldown'])
+        && d.tags is list && d.tags.hasOnly(['breathing', 'balance', 'boneLoading'])
+        && d.dose is map && d.dose.kind in ['reps', 'time']
+        && d.secondsPerRep is number
+        && d.steps is list && d.steps.size() >= 1 && d.steps.size() <= 10
+        && d.cues is list && d.cues.size() <= 5
+        && d.breathing is string && d.breathing.size() <= 200
+        && (!('image' in d) || (d.image is string && d.image.size() <= 200000
+          && d.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')))
+        && (!('figureWanted' in d) || d.figureWanted is bool);
+    }
+
+    match /customExercises/{exerciseId} {
+      allow read: if isInvited();
+      allow create: if isInvited()
+        && request.resource.data.createdBy == request.auth.uid
+        && validExercise(request.resource.data);
+      allow update: if isInvited()
+        && resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdBy == resource.data.createdBy
+        && validExercise(request.resource.data);
+      allow delete: if isInvited() && resource.data.createdBy == request.auth.uid;
+    }
+
     // Every new collection or subcollection needs its own match block.
     // Anything not matched above is denied.
   }

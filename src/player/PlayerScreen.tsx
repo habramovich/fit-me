@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLibrary } from '../app/libraryContext'
 import { useMarks } from '../app/marksContext'
 import type { PlanParams } from '../app/router'
 import {
@@ -10,11 +11,11 @@ import {
 } from '../exercises'
 import type { PlayerEvent, PlayItem } from './machine'
 import { estimateMinutes, sampleRoutine, singleRoutine } from '../exercises/sample'
-import type { Dose, Phase, VersionKey } from '../exercises/types'
+import type { Dose, Exercise, Phase, VersionKey } from '../exercises/types'
 import type { AskRating } from '../profile/types'
-import { Figure } from '../figure/Figure'
 import { PoseStripIfShown, PosesToggle } from '../figure/PoseStrip'
 import { usePosesPref } from '../figure/poses'
+import { ExerciseVisual } from '../screens/ExerciseVisual'
 import { PaceTag, TechniqueTag } from '../screens/parts'
 import { setAudioWanted, unlockAudio } from '../sound/engine'
 import { moodFor } from '../sound/mood'
@@ -43,15 +44,7 @@ function amountLine(dose: Dose): string {
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-export function PlayerScreen({
-  routine,
-  version,
-  plan,
-  setItems,
-  planId,
-  uid,
-  askRating = 'new',
-}: {
+interface PlayerProps {
   routine: string
   version?: string
   plan?: PlanParams
@@ -62,7 +55,22 @@ export function PlayerScreen({
   uid: string
   /** Ask how it went after new exercises only (default) or after every one (014). */
   askRating?: AskRating
-}) {
+}
+
+/** Waits for the exercises added in the app, so a routine that uses them isn't cut short. */
+export function PlayerScreen(props: PlayerProps) {
+  const { ready } = useLibrary()
+  if (!ready) {
+    return (
+      <main className="screen">
+        <p className="muted">Loading your session…</p>
+      </main>
+    )
+  }
+  return <Player {...props} />
+}
+
+function Player({ routine, version, plan, setItems, planId, uid, askRating = 'new' }: PlayerProps) {
   const { marks, setMark } = useMarks()
   /** "… won't be suggested again", shown for a few seconds after Skip next time. */
   const [notice, setNotice] = useState<string | null>(null)
@@ -78,6 +86,17 @@ export function PlayerScreen({
       return singleRoutine(routine.slice(7), (version as VersionKey) ?? 'standard')
     return sampleRoutine(marks)
   })
+  // The exercises as they were when the session started: an exercise added in the app may be
+  // edited or deleted mid-session (spec 008, research R4).
+  const [exercises] = useState(
+    () =>
+      new Map(
+        items
+          .map((i) => getExercise(i.exerciseId))
+          .filter((e): e is Exercise => e !== undefined)
+          .map((e) => [e.id, e]),
+      ),
+  )
   const sessionRoutine = routine === 'plan' && plan ? `plan:${plan.routine}` : routine
 
   const { state, dispatch, wakeLock } = usePlayer(items, sessionRoutine, uid, askRating, planId)
@@ -119,7 +138,7 @@ export function PlayerScreen({
   }
 
   const item = state.items[state.index]
-  const exercise = getExercise(item.exerciseId)!
+  const exercise = exercises.get(item.exerciseId)!
   const v = exercise[item.version] ?? exercise.standard
   const dose = item.dose
   const isTime = dose.kind === 'time'
@@ -157,7 +176,7 @@ export function PlayerScreen({
 
   return (
     <main
-      className={poses.show ? 'player player--poses' : 'player'}
+      className={poses.show && v.figure ? 'player player--poses' : 'player'}
       onPointerDown={sound.needsTap ? sound.retry : undefined}
     >
       <div className="player__top">
@@ -182,7 +201,7 @@ export function PlayerScreen({
             {state.items.length > 1 && ` · about ${estimateMinutes(state.items)} min`}
           </span>
         </div>
-        <PosesToggle icon />
+        {v.figure && <PosesToggle icon />}
         <button
           type="button"
           className={music ? 'icon-btn music-btn music-btn--on' : 'icon-btn music-btn'}
@@ -209,15 +228,16 @@ export function PlayerScreen({
 
       <div className="player__body">
         <div className="card player__figure">
-          <Figure
+          <ExerciseVisual
             key={`${state.index}-${state.side}`}
-            spec={v.figure}
+            exercise={exercise}
+            version={v}
             breathing={v.breathing}
             playing={!state.paused && (state.phase === 'doing' || ready)}
             pace={paceOf(exercise, v)}
             secondsPerRep={v.secondsPerRep}
           />
-          <PoseStripIfShown spec={v.figure} compact />
+          {v.figure && <PoseStripIfShown spec={v.figure} compact />}
         </div>
 
         <div className="player__info">

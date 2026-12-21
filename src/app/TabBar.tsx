@@ -49,7 +49,7 @@ const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
 ]
 
 function activeTab(route: Route): Tab | null {
-  if (route.name === 'exercise') return 'library'
+  if (route.name === 'exercise' || route.name === 'exerciseForm') return 'library'
   if (route.name === 'plan' || route.name === 'set' || route.name === 'starters') return 'today'
   if (route.name === 'songs') return 'profile'
   if (route.name === 'scheduleItem') return 'schedule'

@@ -1,5 +1,6 @@
 // Profile model. See specs/003-profile-planner/data-model.md.
 import type { BodyArea, Equipment, Level, Phase, Technique } from '../exercises/types'
+import { byCanonicalId } from '../exercises'
 import { FIGURE_STYLES, type FigureStyle } from '../figure/style'
 
 export type AgeRange = 'u30' | '30s' | '40s' | '50s' | '60s' | '70plus'
@@ -99,7 +100,8 @@ export function withDefaults(stored: Partial<Profile> | null | undefined): Profi
         p.techniques?.stretching ?? p.techniques?.mobility ?? DEFAULT_PROFILE.techniques.stretching,
     },
     routineMinutes: { ...DEFAULT_PROFILE.routineMinutes, ...(p.routineMinutes ?? {}) },
-    phasePrefs: { ...(p.phasePrefs ?? {}) },
+    // A replaced added exercise's preferences apply to its built-in (spec 008 R13).
+    phasePrefs: byCanonicalId(p.phasePrefs ?? {}),
     // Missing or any other value (e.g. from a newer app) reads as Classic.
     figureStyle: FIGURE_STYLES.includes(p.figureStyle as FigureStyle)
       ? (p.figureStyle as FigureStyle)

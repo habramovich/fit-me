@@ -12,6 +12,7 @@ import {
   type DocumentData,
 } from 'firebase/firestore'
 import { db } from '../../firebase'
+import { canonicalId } from '../../exercises'
 import type { VersionKey } from '../../exercises/types'
 import type { Rating } from '../../player/machine'
 
@@ -66,7 +67,10 @@ function sessionFromData(id: string, data: DocumentData, now: Date): PastSession
     routine: typeof data.routine === 'string' ? data.routine : '',
     startedAt: (data.startedAt as Timestamp | null)?.toDate() ?? now,
     endedAt: (data.endedAt as Timestamp | null)?.toDate() ?? null,
-    items: (data.items as SessionItem[] | undefined) ?? [],
+    items: ((data.items as SessionItem[] | undefined) ?? []).map((i) => ({
+      ...i,
+      exerciseId: canonicalId(i.exerciseId),
+    })),
     activeSeconds: typeof data.activeSeconds === 'number' ? data.activeSeconds : null,
   }
 }
@@ -102,7 +106,7 @@ export async function doneExercises(
     // The session being played records its own items; the player tracks those itself.
     if (d.id === exceptSessionId) continue
     const items = (d.data().items as SessionItem[] | undefined) ?? []
-    for (const i of items) if (i.outcome === 'done') ids.add(i.exerciseId)
+    for (const i of items) if (i.outcome === 'done') ids.add(canonicalId(i.exerciseId))
   }
   return [...ids]
 }

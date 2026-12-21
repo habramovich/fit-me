@@ -26,18 +26,28 @@ end-to-end tests, not exhaustive snapshots. `npm test` and `npm run build` MUST 
 feature is considered done.
 
 ### V. Private & Synced
-Users sign in with Google. Each user's data lives under `users/{uid}` in Firestore, with the
-offline cache enabled so the app works without a connection. Access is limited to an allowlist
-of invited emails, enforced in Firestore security rules; a user can never read another user's
-data. No analytics and no third-party data sharing unless a spec explicitly calls for it and
-explains why. Stored data has a versioned shape so it can be migrated safely.
+Users sign in with Google. Each user's personal data (profile, marks, sets, plans, sessions)
+lives under `users/{uid}` in Firestore, with the offline cache enabled so the app works without
+a connection. Access is limited to an allowlist of invited emails, enforced in Firestore security
+rules; a user can never read another user's personal data.
+
+The one shared exception is `customExercises`: exercises that invited people add in the app.
+Every invited person MAY read them; only the person who added an exercise MAY change or delete
+it, and the rules MUST enforce both. An added exercise MAY carry one small photo, shrunk on the
+device (metadata such as location removed) and stored in the exercise document; the app MUST
+tell the person the photo is visible to everyone invited. Nothing else is shared between users.
+
+No analytics and no third-party data sharing unless a spec explicitly calls for it and explains
+why. Stored data has a versioned shape so it can be migrated safely.
 
 ## Technology Constraints
 
 - **Stack**: Vite + React + TypeScript (strict mode), single-page app, mobile and tablet first.
 - **Persistence**: Firestore behind a thin repository module (`src/data/repo/`); writes update
   only the fields that changed.
-- **Exercise library**: static data in the repo (JSON + images), not in Firestore.
+- **Exercise library**: built-in exercises are static data in the repo, not in Firestore.
+  Exercises added in the app live in the shared Firestore collection `customExercises`
+  (Principle V); photos are stored in the document, with no Cloud Storage.
 - **Hosting**: Firebase Hosting, deployed by GitHub Actions on push to `main`.
 - **Local development**: the Firebase emulators (Auth, Firestore, Hosting).
 - **Testing**: Vitest (+ React Testing Library for components).
@@ -63,4 +73,4 @@ gate; any deviation is recorded in Complexity Tracking with a reason. Amendments
 via `/speckit-constitution`, versioned with semantic versioning (MAJOR: principle removed or
 redefined; MINOR: principle or section added; PATCH: wording), and dated below.
 
-**Version**: 2.0.1 | **Ratified**: 2026-11-14 | **Last Amended**: 2026-11-14
+**Version**: 3.0.0 | **Ratified**: 2026-11-14 | **Last Amended**: 2026-11-15

@@ -241,7 +241,7 @@ export function FigureStyleSection({ profile, onChange }: SectionProps) {
             }
           >
             <div aria-hidden="true">
-              <Figure spec={warriorTwo.standard.figure} thumbnail figureStyle={s} />
+              <Figure spec={warriorTwo.standard.figure!} thumbnail figureStyle={s} />
             </div>
             <button
               type="button"
