@@ -238,6 +238,8 @@ describe('routineLabel', () => {
     expect(routineLabel('single:cat-cow', names)).toBe(getExercise('cat-cow')!.name)
     expect(routineLabel('set:x1', names)).toBe('Morning flow')
     expect(routineLabel('set:gone', names)).toBe('Saved set')
+    // An exercise added in the app and later deleted (spec 008 FR-009).
+    expect(routineLabel('single:custom-gone', names)).toBe('Deleted exercise')
   })
 })
 

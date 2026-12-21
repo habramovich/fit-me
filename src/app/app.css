@@ -1309,6 +1309,13 @@
   gap: 8px;
 }
 
+.ex-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ex-form__label,
 .ex-form legend {
   font-size: 0.875rem;
   font-weight: 600;

@@ -214,7 +214,8 @@ export function validateDraft(
     errors.cues = `Each cue at most ${LIMITS.cue} characters.`
   }
   const breathing = d.breathing.trim()
-  if (breathing.length > LIMITS.breathing) errors.breathing = `At most ${LIMITS.breathing} characters.`
+  if (breathing.length > LIMITS.breathing)
+    errors.breathing = `At most ${LIMITS.breathing} characters.`
   if (d.image !== null && !isStoredImage(d.image)) errors.image = 'That photo is too large.'
 
   if (Object.keys(errors).length > 0 || !dose) return { ok: false, errors }
@@ -310,9 +311,7 @@ export function changedFields(
   after: ExerciseFields,
 ): Partial<Record<keyof ExerciseFields, unknown>> {
   const out: Partial<Record<keyof ExerciseFields, unknown>> = {}
-  const keys = new Set([...Object.keys(before), ...Object.keys(after)]) as Set<
-    keyof ExerciseFields
-  >
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]) as Set<keyof ExerciseFields>
   for (const k of keys) {
     if (JSON.stringify(before[k]) === JSON.stringify(after[k])) continue
     out[k] = after[k] === undefined ? null : after[k]

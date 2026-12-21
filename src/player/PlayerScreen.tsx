@@ -70,15 +70,7 @@ export function PlayerScreen(props: PlayerProps) {
   return <Player {...props} />
 }
 
-function Player({
-  routine,
-  version,
-  plan,
-  setItems,
-  planId,
-  uid,
-  askRating = 'new',
-}: PlayerProps) {
+function Player({ routine, version, plan, setItems, planId, uid, askRating = 'new' }: PlayerProps) {
   const { marks, setMark } = useMarks()
   /** "… won't be suggested again", shown for a few seconds after Skip next time. */
   const [notice, setNotice] = useState<string | null>(null)

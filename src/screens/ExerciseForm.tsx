@@ -99,9 +99,7 @@ export function ExerciseForm({ id }: { id?: string }) {
   if (id) {
     // Only the person who added it may edit it, and not once a built-in has replaced it (FR-005).
     const editable =
-      exercise?.addedBy !== undefined &&
-      exercise.id === id &&
-      exercise.addedBy.uid === library.uid
+      exercise?.addedBy !== undefined && exercise.id === id && exercise.addedBy.uid === library.uid
     if (!editable) {
       return (
         <main className="screen">
@@ -170,7 +168,11 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
     // "No equipment" and the rest exclude each other; the latest choice wins.
     const added = next.find((e) => !draft.equipment.includes(e))
     if (added === 'none') set('equipment', ['none'])
-    else set('equipment', next.filter((e) => e !== 'none'))
+    else
+      set(
+        'equipment',
+        next.filter((e) => e !== 'none'),
+      )
   }
 
   const save = (ev: React.FormEvent) => {
@@ -254,7 +256,12 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
 
         {links && (
           <div className="look-up">
-            <a className="btn btn--outline" href={links.web} target="_blank" rel="noopener noreferrer">
+            <a
+              className="btn btn--outline"
+              href={links.web}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Search the web
             </a>
             <a
@@ -302,10 +309,10 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
           {err('image')}
         </fieldset>
 
-        <fieldset>
-          <legend id={`${uid}-technique`} tabIndex={-1}>
+        <div className="ex-form__group">
+          <p id={`${uid}-technique`} className="ex-form__label" tabIndex={-1}>
             Technique
-          </legend>
+          </p>
           <ChipOne
             label="Technique"
             options={TECHNIQUES}
@@ -314,12 +321,12 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
             onChange={(v) => set('technique', v ?? '')}
           />
           {err('technique')}
-        </fieldset>
+        </div>
 
-        <fieldset>
-          <legend id={`${uid}-worksAreas`} tabIndex={-1}>
+        <div className="ex-form__group">
+          <p id={`${uid}-worksAreas`} className="ex-form__label" tabIndex={-1}>
             Body areas it works
-          </legend>
+          </p>
           <ChipMulti
             label="Body areas it works"
             options={BODY_AREAS}
@@ -329,10 +336,10 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
           />
           <p className="field__hint">Choose the main one first.</p>
           {err('worksAreas')}
-        </fieldset>
+        </div>
 
-        <fieldset>
-          <legend>Body areas it strains (optional)</legend>
+        <div className="ex-form__group">
+          <p className="ex-form__label">Body areas it strains (optional)</p>
           <ChipMulti
             label="Body areas it strains"
             options={BODY_AREAS}
@@ -340,12 +347,12 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
             value={draft.loadsAreas}
             onChange={(v) => set('loadsAreas', v)}
           />
-        </fieldset>
+        </div>
 
-        <fieldset>
-          <legend id={`${uid}-equipment`} tabIndex={-1}>
+        <div className="ex-form__group">
+          <p id={`${uid}-equipment`} className="ex-form__label" tabIndex={-1}>
             Equipment
-          </legend>
+          </p>
           <ChipMulti
             label="Equipment"
             options={EQUIPMENT}
@@ -354,12 +361,12 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
             onChange={setEquipment}
           />
           {err('equipment')}
-        </fieldset>
+        </div>
 
-        <fieldset>
-          <legend id={`${uid}-position`} tabIndex={-1}>
+        <div className="ex-form__group">
+          <p id={`${uid}-position`} className="ex-form__label" tabIndex={-1}>
             Position
-          </legend>
+          </p>
           <ChipOne
             label="Position"
             options={POSITIONS}
@@ -368,12 +375,12 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
             onChange={(v) => set('position', v ?? '')}
           />
           {err('position')}
-        </fieldset>
+        </div>
 
-        <fieldset>
-          <legend id={`${uid}-level`} tabIndex={-1}>
+        <div className="ex-form__group">
+          <p id={`${uid}-level`} className="ex-form__label" tabIndex={-1}>
             Level
-          </legend>
+          </p>
           <ChipOne
             label="Level"
             options={LEVELS}
@@ -382,12 +389,12 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
             onChange={(v) => set('level', v ?? '')}
           />
           {err('level')}
-        </fieldset>
+        </div>
 
-        <fieldset>
-          <legend id={`${uid}-intensity`} tabIndex={-1}>
+        <div className="ex-form__group">
+          <p id={`${uid}-intensity`} className="ex-form__label" tabIndex={-1}>
             Intensity
-          </legend>
+          </p>
           <ChipOne
             label="Intensity"
             options={INTENSITIES}
@@ -396,12 +403,12 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
             onChange={(v) => set('intensity', v ?? '')}
           />
           {err('intensity')}
-        </fieldset>
+        </div>
 
-        <fieldset>
-          <legend id={`${uid}-phases`} tabIndex={-1}>
+        <div className="ex-form__group">
+          <p id={`${uid}-phases`} className="ex-form__label" tabIndex={-1}>
             Parts of a session
-          </legend>
+          </p>
           <ChipMulti
             label="Parts of a session"
             options={PHASES}
@@ -410,10 +417,10 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
             onChange={(v) => set('phases', v)}
           />
           {err('phases')}
-        </fieldset>
+        </div>
 
-        <fieldset>
-          <legend>Good for (optional)</legend>
+        <div className="ex-form__group">
+          <p className="ex-form__label">Good for (optional)</p>
           <ChipMulti
             label="Good for"
             options={TAGS}
@@ -421,7 +428,7 @@ function Form({ exercise }: { exercise: Exercise | undefined }) {
             value={draft.tags}
             onChange={(v) => set('tags', v)}
           />
-        </fieldset>
+        </div>
 
         <fieldset>
           <legend>Amount</legend>

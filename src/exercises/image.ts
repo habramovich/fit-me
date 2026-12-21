@@ -23,7 +23,8 @@ export function firstThatFits(
   return null
 }
 
-export type ShrinkResult = { ok: true; dataUrl: string } | { ok: false; reason: 'unreadable' | 'tooLarge' }
+export type ShrinkResult =
+  { ok: true; dataUrl: string } | { ok: false; reason: 'unreadable' | 'tooLarge' }
 
 /** Decodes the photo (respecting its rotation), shrinks it and encodes it as a small JPEG. */
 export async function shrinkImage(file: Blob): Promise<ShrinkResult> {

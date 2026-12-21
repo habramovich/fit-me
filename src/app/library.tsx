@@ -24,10 +24,13 @@ export function LibraryProvider({
 }) {
   const [added, setAdded] = useState<Exercise[] | null>(null)
   const [version, setVersion] = useState(0)
+  /** Built-ins then added ones; a new array only when the added exercises change. */
+  const [all, setAll] = useState<readonly Exercise[]>(libraryExercises)
 
   const apply = (list: Exercise[]) => {
     setAddedExercises(list)
     setAdded(list)
+    setAll(libraryExercises())
     setVersion((v) => v + 1)
   }
 
@@ -44,7 +47,7 @@ export function LibraryProvider({
 
   const current = added ?? []
   const value = {
-    all: libraryExercises(),
+    all,
     ready: added !== null,
     version,
     uid,

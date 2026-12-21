@@ -143,9 +143,7 @@ export function Library({ addTo, phase = 'main' }: { addTo?: string; phase?: Pha
                     <TechniqueTag technique={e.technique} />
                     {mark === 'notForMe' && <span className="tag tag--plain">Not for me</span>}
                   </span>
-                  {e.addedBy && (
-                    <span className="added-by muted">Added by {e.addedBy.name}</span>
-                  )}
+                  {e.addedBy && <span className="added-by muted">Added by {e.addedBy.name}</span>}
                   {e.suggestedBy && (
                     <span className="added-by muted">Suggested by {e.suggestedBy}</span>
                   )}

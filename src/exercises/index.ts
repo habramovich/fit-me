@@ -237,13 +237,8 @@ export function createRegistry(builtIns: readonly Exercise[]) {
 // Firestore; pure code reads them through getExercise and libraryExercises. Marks, phase
 // preferences, sets, plans and history keep old ids in storage and are read through canonicalId.
 const registry = createRegistry(allExercises)
-export const {
-  setAddedExercises,
-  libraryExercises,
-  getExercise,
-  canonicalId,
-  byCanonicalId,
-} = registry
+export const { setAddedExercises, libraryExercises, getExercise, canonicalId, byCanonicalId } =
+  registry
 
 export function getVersion(exercise: Exercise, key: VersionKey): Version | undefined {
   return exercise[key]

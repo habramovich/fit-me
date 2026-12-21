@@ -163,24 +163,24 @@ export function Shell({ user, record }: { user: SessionUser; record: UserRecord 
   const fullScreen = effective.name === 'player' || effective.name === 'setup'
   return (
     <LibraryProvider uid={user.uid} name={firstName(record?.displayName || user.displayName)}>
-    <MarksProvider uid={user.uid}>
-      <SetsProvider uid={user.uid}>
-        <PlansProvider uid={user.uid}>
-          <ScheduleProvider uid={user.uid}>
-            <FigureStyleContext.Provider value={profile.figureStyle}>
-              <SoundPrefsContext.Provider value={sound}>
-                <PosesPrefContext.Provider value={poses}>
-                  <div className={fullScreen ? 'shell shell--full' : 'shell'}>
-                    {screen}
-                    {!fullScreen && <TabBar route={effective} />}
-                  </div>
-                </PosesPrefContext.Provider>
-              </SoundPrefsContext.Provider>
-            </FigureStyleContext.Provider>
-          </ScheduleProvider>
-        </PlansProvider>
-      </SetsProvider>
-    </MarksProvider>
+      <MarksProvider uid={user.uid}>
+        <SetsProvider uid={user.uid}>
+          <PlansProvider uid={user.uid}>
+            <ScheduleProvider uid={user.uid}>
+              <FigureStyleContext.Provider value={profile.figureStyle}>
+                <SoundPrefsContext.Provider value={sound}>
+                  <PosesPrefContext.Provider value={poses}>
+                    <div className={fullScreen ? 'shell shell--full' : 'shell'}>
+                      {screen}
+                      {!fullScreen && <TabBar route={effective} />}
+                    </div>
+                  </PosesPrefContext.Provider>
+                </SoundPrefsContext.Provider>
+              </FigureStyleContext.Provider>
+            </ScheduleProvider>
+          </PlansProvider>
+        </SetsProvider>
+      </MarksProvider>
     </LibraryProvider>
   )
 }

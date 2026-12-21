@@ -28,11 +28,17 @@ local work uses the emulators with project `demo-fitme`.
 
 - `src/firebase.ts`: config and emulator wiring
 - `src/auth/`: session state machine (pure, tested), `useSession` hook, sign-in helpers
-- `src/app/`: shell, hash router, tab bar, marks, sets and kept-plans providers
+- `src/app/`: shell, hash router, tab bar, marks, sets and kept-plans providers; `library.tsx`
+  (008): `LibraryProvider` keeps exercises added in the app in step with Firestore, `useLibrary()`
+  (`ready` must be true before planning or playing)
 - `src/exercises/`: content model (`types.ts`), one module per exercise in `data/`, index,
   sample routine; `exercises.test.ts` validates every exercise; `focus.ts` (013): the eight focuses
   and `focusFit`, derived from body areas, technique and tags (primary area first), never tagged
-  by hand
+  by hand. Exercises added in the app (008): `index.ts` holds the registry (`createRegistry`:
+  `libraryExercises()` = built-ins then added, `getExercise` also finds added and replaced ids,
+  `canonicalId` maps a replaced added id to its built-in); `custom.ts` (form draft, validation that
+  mirrors the rules, `fromDoc`), `image.ts` (photo shrink), `similar.ts` (name suggestions, search
+  links, Start from this)
 - `src/figure/`: pure geometry (`geometry.ts`, tested) and the `<Figure>` SVG renderer; the
   optional pose strip (`PoseStrip.tsx`, `<Figure frame={i}>`, shown per the `showPoses` profile
   choice via `poses.ts`). The full figure keeps fixed-height breath and caption rows so the
@@ -55,7 +61,9 @@ local work uses the emulators with project `demo-fitme`.
   choice, class covers for the planner, validation; tested), `useToday`; provider in
   `src/app/schedule.tsx`, screens `Schedule` and `ScheduleItemForm`
 - `src/data/repo/`: the only place that touches Firestore
-- `src/screens/`: one component per screen
+- `src/screens/`: one component per screen; `ExerciseVisual.tsx` (008) draws an exercise's figure,
+  or its photo or a plain card when it has none (use it, not `<Figure>`, for any exercise that may
+  be added in the app); `ExerciseForm.tsx` adds and edits added exercises
 - `firestore.rules` + `tests/rules/`: rules and their access-matrix tests
 
 ## Adding exercises
@@ -88,11 +96,19 @@ local work uses the emulators with project `demo-fitme`.
    Check the Doodle style too: `STYLE=doodle` writes `figure-renders/<id>-doodle.png`. Its face
    direction is guessed from how the joints bend; if a face looks the wrong way, set the figure's
    `nose` (`'left' | 'right' | 'up' | 'down'`, where the nose points in keyframe 0).
-5. Owner review: `npx firebase hosting:channel:deploy batch-<n> --expires 7d --project
+5. Drawing an exercise someone added in the app (008 US5): `npm run figure-requests` (owner's
+   gcloud login; `-- --emulator` for local data) writes `figure-requests/<id>.json` and `.jpg`.
+   Add the built-in as above with `replaces: ['custom-…']` and `suggestedBy: '<first name>'`;
+   the old id then resolves to it everywhere (sets, plans, marks, history) and the added one
+   leaves the Library. Never reuse the `custom-…` id as the built-in's id.
+6. Owner review: `npx firebase hosting:channel:deploy batch-<n> --expires 7d --project
    fit-me-today`, then open the preview URL + `#/review`.
 
 ## Lessons
 
+- `customExercises` (008) is the one collection shared between invited people; everything else
+  stays under `users/{uid}`. Its rules check the same shape as `validateDraft`, so a write queued
+  offline isn't refused later: change both together.
 - Every Firestore collection and subcollection needs its own rules block; a missing one denies
   silently. Add a rules test row for each new path.
 - Offline Firestore writes queue rather than fail. Use a transaction where the user must see a

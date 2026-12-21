@@ -27,9 +27,15 @@ describe('router', () => {
 
   it('parses and builds the add and edit routes for added exercises (008)', () => {
     expect(parseRoute('#/library/new')).toEqual({ name: 'exerciseForm' })
-    expect(parseRoute('#/library/custom-abc/edit')).toEqual({ name: 'exerciseForm', id: 'custom-abc' })
+    expect(parseRoute('#/library/custom-abc/edit')).toEqual({
+      name: 'exerciseForm',
+      id: 'custom-abc',
+    })
     expect(parseRoute('#/library/custom-abc')).toEqual({ name: 'exercise', id: 'custom-abc' })
-    for (const r of [{ name: 'exerciseForm' }, { name: 'exerciseForm', id: 'custom-abc' }] as Route[]) {
+    for (const r of [
+      { name: 'exerciseForm' },
+      { name: 'exerciseForm', id: 'custom-abc' },
+    ] as Route[]) {
       expect(parseRoute(href(r))).toEqual(r)
     }
   })

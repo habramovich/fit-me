@@ -159,27 +159,27 @@ export function ExerciseDetail({
         ))}
 
       {!singleVersion && (
-      <section className="stack-sm" aria-labelledby="ver-h">
-        <h2 id="ver-h">Version</h2>
-        <div className="segmented" role="group" aria-label="Version">
-          {(['easier', 'standard', 'harder'] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={versionKey === k}
-              onClick={() => setVersionKey(k)}
-            >
-              {VERSION_LABEL[k]}
-            </button>
-          ))}
-        </div>
-        {missing && (
-          <p className="muted">
-            There’s no {VERSION_LABEL[versionKey].toLowerCase()} version yet; showing the standard
-            one.
-          </p>
-        )}
-      </section>
+        <section className="stack-sm" aria-labelledby="ver-h">
+          <h2 id="ver-h">Version</h2>
+          <div className="segmented" role="group" aria-label="Version">
+            {(['easier', 'standard', 'harder'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={versionKey === k}
+                onClick={() => setVersionKey(k)}
+              >
+                {VERSION_LABEL[k]}
+              </button>
+            ))}
+          </div>
+          {missing && (
+            <p className="muted">
+              There’s no {VERSION_LABEL[versionKey].toLowerCase()} version yet; showing the standard
+              one.
+            </p>
+          )}
+        </section>
       )}
 
       <section className="stack-sm" aria-labelledby="how-h">

@@ -6,7 +6,6 @@ import { usePlans } from '../app/plansContext'
 import { useSchedule } from '../app/scheduleContext'
 import { getPlan, planId, type KeptPlan } from '../data/repo/plans'
 import { recentSessions } from '../data/repo/sessions'
-import { libraryExercises } from '../exercises'
 import type { Focus } from '../exercises/focus'
 import type { Profile, RoutineId } from '../profile/types'
 import { covers } from '../schedule/week'
@@ -99,7 +98,7 @@ export function useKeptPlan(
       marksLoaded &&
       covered !== null
         ? {
-            library: libraryExercises(),
+            library: library.all,
             profile,
             routine,
             minutes,
@@ -110,11 +109,10 @@ export function useKeptPlan(
             focus,
           }
         : null,
-    // library.version stands for libraryExercises().
     [
       plansLoaded,
       library.ready,
-      library.version,
+      library.all,
       profile,
       history,
       marksLoaded,

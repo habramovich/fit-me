@@ -5,7 +5,7 @@ import { useLibrary } from '../app/libraryContext'
 import { href } from '../app/router'
 import type { Marks } from '../data/repo/marks'
 import type { SavedSet } from '../data/repo/sets'
-import { formatDose, getExercise, libraryExercises } from '../exercises'
+import { formatDose, getExercise } from '../exercises'
 import { BODY_AREA_LABEL, TECHNIQUE_LABEL } from '../exercises/types'
 import { ExerciseVisual } from './ExerciseVisual'
 import { todayKey } from '../planner/history'
@@ -42,17 +42,16 @@ export function Freshen({
 }) {
   const [state, setState] = useState<FreshenState>(() => recallFreshen(set.id))
   const [today] = useState(() => todayKey())
-  // Exercises added in the app are suggested too (spec 008); `version` changes with them.
-  const { ready, version } = useLibrary()
+  // Exercises added in the app are suggested too (spec 008).
+  const { ready, all } = useLibrary()
   useEffect(() => keepFreshen(set.id, state), [set.id, state])
 
   const input = useMemo<FreshenInput | null>(
     () =>
       profile && marks && ready
-        ? { set, library: libraryExercises(), profile, marks, today, skipped: state.skipped }
+        ? { set, library: all, profile, marks, today, skipped: state.skipped }
         : null,
-    // version stands for libraryExercises().
-    [set, profile, marks, ready, version, today, state.skipped],
+    [set, profile, marks, ready, all, today, state.skipped],
   )
 
   // After any change to the set, profile or marks: drop the cards that no longer apply, and the

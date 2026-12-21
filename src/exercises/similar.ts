@@ -21,11 +21,7 @@ const sameWord = (a: string, b: string) => a.startsWith(b) || b.startsWith(a)
  * Most matched words first; then an exact name, then the larger share of the exercise's own words
  * matched, then list order (built-ins come first in the library).
  */
-export function similarExercises(
-  name: string,
-  list: readonly Exercise[],
-  limit = 3,
-): Exercise[] {
+export function similarExercises(name: string, list: readonly Exercise[], limit = 3): Exercise[] {
   const query = nameWords(name)
   if (query.length === 0) return []
   const wanted = name.trim().toLowerCase()
@@ -44,8 +40,7 @@ export function similarExercises(
     })
     .filter((x) => x.score > 0)
     .sort(
-      (a, b) =>
-        b.score - a.score || b.exact - a.exact || b.share - a.share || a.index - b.index,
+      (a, b) => b.score - a.score || b.exact - a.exact || b.share - a.share || a.index - b.index,
     )
     .slice(0, limit)
     .map((x) => x.e)
