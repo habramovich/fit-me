@@ -99,3 +99,59 @@
 
 - Pace comes from `paceOf` (technique and dose), as for built-ins. `secondsPerRep` is asked for
   repetitions (default 4) and drives time estimates. No figure animation depends on it.
+
+## R11. Similar exercises while typing the name (US4, update 2026-12-20)
+
+- Decision: a pure `similarExercises(name, list, limit = 3)` in `src/exercises/similar.ts`. Names
+  are lower-cased and split into words of 3+ letters, ignoring "and", "the", "with". A query word
+  matches a name word when one is a prefix of the other ("stretch" / "stretches"). Score: matched
+  query words; ties go to an exact name match, then to the larger share of the candidate's words
+  matched, then to list order (built-ins first). Score 0 is never shown.
+- Why: the library is under 200 exercises, so a scan per keystroke is instant; fuzzy matching
+  libraries are not needed (Principle III). SC-006 is a test over every built-in name.
+- Rejected: reusing `searchExercises` (it also matches technique and body areas, which suggests
+  too much for a name); a dependency such as Fuse.js.
+
+## R12. Web and video search links (US4)
+
+- Decision: two plain links, `https://www.google.com/search?q=<name> exercise` and
+  `https://www.youtube.com/results?search_query=<name> exercise how to`, `target="_blank"` and
+  `rel="noopener noreferrer"`, shown when the name has 3+ letters. Built by a pure
+  `searchLinks(name)` in `src/exercises/similar.ts`.
+- Why: a new tab keeps the form's state; the person's browser does the search, so the app shares
+  nothing (Principle V). No API key, no server.
+- Rejected: an in-app search through an API (needs a key and a server).
+
+## R13. Drawn figures replace added exercises (US5)
+
+- Decision: built-in `Exercise` gains `replaces?: string[]` (ids of added exercises) and
+  `suggestedBy?: string` (first name). The registry builds `replacedBy: Map<addedId, Exercise>`
+  from `allExercises`; `getExercise(id)` returns the built-in for a replaced id; `setAddedExercises`
+  drops replaced added exercises, so the Library never shows both. A new `canonicalId(id)` gives
+  the id an exercise is known by now.
+- Marks (`users/{uid}/exerciseMarks/{id}`), phase preferences (`profile.phasePrefs[id]`) and
+  history (`sessions` items) keep the old id in storage; they are read through `canonicalId` where
+  they become maps keyed by exercise (the marks provider, the profile's phase preferences, the
+  planner's history summary and the "finished before" set for the rating question). When both an
+  old and a new key exist, the new one wins. Nothing is migrated in Firestore.
+- Why: stored data stays valid with no migration and no write to anyone else's data (an alias is
+  code, shipped in the batch); a replaced added exercise can be deleted later without breaking a
+  set.
+- Rejected: giving the built-in the added exercise's id (`custom-…` ids in source, and the added
+  document would still clash); rewriting every person's sets and marks (other people's data, and
+  last-writer-wins races).
+- Request: `figureWanted: true` on the added exercise document; the exercise page says a figure
+  has been asked for while it is set and not yet replaced.
+
+## R14. Listing the requests (US5)
+
+- Decision: `scripts/figure-requests.mjs` (`npm run figure-requests`). It reads
+  `customExercises` where `figureWanted == true` through the Firestore REST API with the owner's
+  `gcloud auth print-access-token` (project `fit-me-today`; `--emulator` reads the local emulator
+  instead), skips ids already named in a `replaces:` in `src/exercises/data/*.ts`, and writes
+  `figure-requests/<id>.json` (all fields) and `<id>.jpg` (the photo). The folder is git-ignored.
+- Why: the owner's own credentials (IAM, not the security rules) are the only way to read
+  production data outside the app, and production data is the owner's (AGENTS.md lessons); the
+  script never writes.
+- The developer then adds `src/exercises/data/<id>.ts` as usual (AGENTS.md "Adding exercises"),
+  with `replaces: ['custom-…']` and `suggestedBy`, and the batch goes through owner review.

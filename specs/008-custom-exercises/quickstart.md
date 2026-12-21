@@ -5,8 +5,8 @@
 From PowerShell (see AGENTS.md):
 
 ```powershell
-npm.cmd test              # custom.ts validation and mapping, image sizing, registry, planner, form
-npm.cmd run test:rules    # rows 41–50 in contracts/firestore-access.md (needs Java 21)
+npm.cmd test              # custom.ts validation and mapping, image sizing, registry and replacement, similarity, planner, form
+npm.cmd run test:rules    # rows 51–61 in contracts/firestore-access.md (needs Java 21)
 npm.cmd run lint; npm.cmd run format:check; npm.cmd run build
 ```
 
@@ -26,5 +26,12 @@ npm.cmd run lint; npm.cmd run format:check; npm.cmd run build
 4. **Planner (US3)**: add a gentle hip mobility exercise for warm-up; plan Calm mornings until it
    appears with a reason; mark it Not for me; it no longer appears.
 5. **Offline**: turn the network off, add an exercise, turn it on; it appears for person 2.
-6. **Photo privacy**: save a phone photo with location; download the stored image from the
+6. **Look it up (US4)**: new exercise, type "calf": built-in calf exercises are suggested; Start from
+   this fills the form (not name or photo); Search videos opens a new tab and the form keeps its
+   values.
+7. **Drawn figure (US5)**: tick Ask for a drawn figure, save; the page says one has been asked for.
+   `npm run figure-requests -- --emulator` writes it to `figure-requests/`. Add a built-in with
+   `replaces: ['<its id>']` and `suggestedBy`; the Library shows only the built-in with "Suggested
+   by", the set that used it plays the built-in, and the Favourite mark still shows.
+8. **Photo privacy**: save a phone photo with location; download the stored image from the
    emulator UI and check it has no EXIF data (e.g. `exiftool` shows none).

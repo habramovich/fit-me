@@ -13,6 +13,12 @@ when it has loaded; the planner and players wait for it. Added exercises have no
 optional photo, shrunk and stripped of metadata on the device, is stored in the document and
 shown wherever a figure would be.
 
+Update 2026-12-20: the form suggests similar library exercises while the name is typed (open one,
+or start from it) and links to web and video searches (R11, R12). A person can ask for a drawn
+figure; the developer lists requests with a script and adds a built-in that `replaces` the added
+exercise, which the registry resolves everywhere (R13, R14). Rebased onto 009–015: added
+exercises also work with focuses, Try something new, the ready view and the rating question.
+
 ## Technical Context
 
 **Language/Version**: TypeScript 7 (strict), React 19
@@ -41,8 +47,8 @@ reaches other devices within seconds (SC-002); shrinking a 12 MP photo takes und
 |---|---|---|
 | I. Spec Before Code | Pass | spec.md + checklist; constitution amended to 3.0.0 first. |
 | II. Smallest Useful Slice | Pass | US1 (add and use) ships alone; US2 (edit/delete) and US3 (planner) are additive. |
-| III. Simplicity / YAGNI | Pass | No dependency, no server, no Storage. One collection, one provider, one form. |
-| IV. Test What Matters | Pass | Validation, mapping, image sizing, registry and planner are unit-tested; rules rows 41–50; one form test and one Library test. |
+| III. Simplicity / YAGNI | Pass | No dependency, no server, no Storage. One collection, one provider, one form. Search is two links; similarity is a word scan; figures are drawn with the existing tools. |
+| IV. Test What Matters | Pass | Validation, mapping, image sizing, registry (incl. replacement), similarity and planner are unit-tested; rules rows 51–61; form and Library tests. |
 | V. Private & Synced | Pass | Uses the one shared exception the 3.0.0 amendment defines; personal data unchanged; `schemaVersion: 1`; photo warning shown. |
 
 Re-checked after design: passes; nothing for Complexity Tracking.
@@ -76,8 +82,17 @@ See [research.md](research.md) for each decision and [data-model.md](data-model.
   - Progress: `routineLabel` and recent lists name a missing exercise "Deleted exercise".
 - **Router**: `{ name: 'exerciseForm'; id?: string }` for `#/library/new` and
   `#/library/<id>/edit` (R8).
-- **Rules** (`firestore.rules`): `match /customExercises/{id}` (R6) + tests rows 41–50
+- **Rules** (`firestore.rules`): `match /customExercises/{id}` (R6, plus `figureWanted`) + tests
+  rows 51–61
   ([contracts/firestore-access.md](contracts/firestore-access.md)).
+- **Similar and search** (R11, R12): `src/exercises/similar.ts` (new, pure): `similarExercises`,
+  `searchLinks`, `startFrom(draft, exercise)` (copies all but name and photo); shown in the form.
+- **Replacement** (R13): `replaces`, `suggestedBy` on built-ins; registry `replacedBy`,
+  `canonicalId`; marks provider, phase preferences, planner history and the rating's
+  finished-before set read ids through `canonicalId`; ExerciseDetail shows "Suggested by" and
+  "A drawn figure has been asked for".
+- **Requests** (R14): `scripts/figure-requests.mjs` + `npm run figure-requests`; `figure-requests/`
+  in `.gitignore`; AGENTS.md "Adding exercises" step for replacing an added exercise.
 - **Seed**: add a second invited person (`friend@example.com`) for the two-person check.
 - **Docs**: AGENTS.md layout (`custom.ts`, `image.ts`, repo, provider) and a lesson: the one
   shared collection is `customExercises`; anything else stays under `users/{uid}`.
