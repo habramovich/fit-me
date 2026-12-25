@@ -84,6 +84,7 @@ function syntheticLibrary(seed: number, size = 40): Exercise[] {
         technique === 'cardio' ? 'moderate' : pick(['gentle', 'gentle', 'moderate'] as const),
       tags: r() < 0.25 ? ['breathing'] : r() < 0.4 ? ['balance'] : r() < 0.5 ? ['boneLoading'] : [],
       batch: 1,
+      caution: 'A stand-in note for the synthetic library.',
       standard: version(10, technique === 'cardio' ? { lowImpact: false } : {}),
       easier: version(6, technique === 'cardio' ? { lowImpact: true } : {}),
       harder: r() < 0.7 ? version(14) : undefined,
@@ -458,7 +459,10 @@ describe('property test: 1,000 random profiles (SC-003)', () => {
           TECHS.map((t) => [t, pick(['none', 'some', 'lots'] as const)]),
         ) as Profile['techniques'],
         level: pick(['beginner', 'intermediate', 'advanced'] as const),
-        equipment: some(['mat', 'chair', 'wall', 'band', 'kettlebell'] as const, 0.7),
+        equipment: some(
+          ['mat', 'chair', 'wall', 'band', 'kettlebell', 'strap', 'block'] as const,
+          0.7,
+        ),
         tryNew: pick(['favourites', 'mix', 'new'] as const),
       }
       const marks = Object.fromEntries(
@@ -528,11 +532,11 @@ describe('kettlebell exercises (012 US2)', () => {
     expect(share).toBeGreaterThanOrEqual(0.2)
   })
 
-  it('never offers the row without a chair, and keeps the chair-free versions of the others', () => {
+  it('offers the row without a chair only as the chair-free harder version (016), and keeps the chair-free versions of the others', () => {
     const noChair = profileWith({ equipment: ['mat', 'wall', 'kettlebell'] })
     for (const r of plans(noChair, 'strength')) {
       for (const i of r.items) {
-        expect(i.exerciseId).not.toBe('kettlebell-row')
+        if (i.exerciseId === 'kettlebell-row') expect(i.version).toBe('harder')
         if (i.exerciseId === 'goblet-squat' || i.exerciseId === 'kettlebell-press')
           expect(i.version).toBe('standard')
       }
@@ -676,6 +680,118 @@ describe('focus (013 US1)', () => {
     for (const i of fixed.items.filter((x) => x.phase === 'main')) {
       expect(fitOf(i.exerciseId, 'core'), i.exerciseId).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('single-bell kettlebell batch (016)', () => {
+  const NEW = [
+    'suitcase-carry',
+    'kickstand-deadlift',
+    'single-leg-deadlift',
+    'half-kneeling-press',
+    'floor-press',
+    'goblet-reverse-lunge',
+    'kettlebell-pullover',
+    'around-the-world',
+    'kettlebell-windmill',
+    'half-get-up',
+  ]
+  const INTERMEDIATE = ['single-leg-deadlift', 'kettlebell-windmill', 'half-get-up']
+  const OLD_SEVEN = [
+    'kettlebell-row',
+    'kettlebell-swing',
+    'goblet-squat',
+    'kettlebell-deadlift',
+    'kettlebell-halo',
+    'kettlebell-press',
+    'kettlebell-curl',
+  ]
+  const withBell = (level: Profile['level']): Profile => ({
+    ...DEFAULT_PROFILE,
+    setupDone: true,
+    level,
+    equipment: [...DEFAULT_PROFILE.equipment, 'kettlebell'],
+  })
+  const plans = (profile: Profile, n = 150) =>
+    Array.from({ length: n }, (_, g) =>
+      makePlan(
+        input({
+          library: allExercises,
+          profile,
+          routine: 'strength',
+          minutes: 30,
+          generation: g,
+          today: `2026-11-${String((g % 28) + 1).padStart(2, '0')}`,
+        }),
+      ),
+    ).filter((r): r is Extract<PlanResult, { kind: 'plan' }> => r.kind === 'plan')
+
+  it('gives a beginner the easier version of the three intermediate ones', () => {
+    for (const id of INTERMEDIATE)
+      expect(chooseVersion(getExercise(id)!, withBell('beginner'), ROUTINES.strength), id).toBe(
+        'easier',
+      )
+    let seen = 0
+    for (const r of plans(withBell('beginner')))
+      for (const i of r.items)
+        if (INTERMEDIATE.includes(i.exerciseId)) {
+          seen++
+          expect(i.version, i.exerciseId).toBe('easier')
+        }
+    expect(seen).toBeGreaterThan(0)
+  })
+
+  it('never plans one of the ten without a kettlebell', () => {
+    const noBell: Profile = { ...withBell('intermediate'), equipment: ['mat', 'chair', 'wall'] }
+    for (const r of plans(noBell))
+      for (const i of r.items) expect(NEW, i.exerciseId).not.toContain(i.exerciseId)
+  })
+
+  it('gives an advanced person the harder version of the first seven', () => {
+    for (const id of OLD_SEVEN)
+      expect(chooseVersion(getExercise(id)!, withBell('advanced'), ROUTINES.strength), id).toBe(
+        'harder',
+      )
+    let seen = 0
+    for (const r of plans(withBell('advanced')))
+      for (const i of r.items)
+        if (OLD_SEVEN.includes(i.exerciseId)) {
+          seen++
+          expect(i.version, i.exerciseId).toBe('harder')
+        }
+    expect(seen).toBeGreaterThan(0)
+  })
+})
+
+describe('yoga strap and blocks (016 US4)', () => {
+  const fold = getExercise('forward-fold')!
+  // A stand-in: a harder version that needs a block, and an easier one that needs a strap.
+  const withProps: Exercise = {
+    ...fold,
+    harder: { ...fold.standard, equipment: ['block'] },
+    easier: { ...fold.standard, equipment: ['strap'] },
+  }
+  const at = (level: Profile['level'], equipment: Profile['equipment']): Profile => ({
+    ...DEFAULT_PROFILE,
+    level,
+    equipment,
+  })
+  const calm = ROUTINES.calm
+
+  it('gives the block version only to a person who has blocks', () => {
+    expect(chooseVersion(withProps, at('advanced', ['mat', 'chair', 'wall']), calm)).toBe(
+      'standard',
+    )
+    expect(chooseVersion(withProps, at('advanced', ['mat', 'block']), calm)).toBe('harder')
+  })
+
+  it('gives the strap version only to a person who has a strap', () => {
+    const goEasy = (equipment: Profile['equipment']): Profile => ({
+      ...at('beginner', equipment),
+      goEasyAreas: withProps.loadsAreas,
+    })
+    expect(chooseVersion(withProps, goEasy(['mat']), calm)).toBe('standard')
+    expect(chooseVersion(withProps, goEasy(['mat', 'strap']), calm)).toBe('easier')
   })
 })
 

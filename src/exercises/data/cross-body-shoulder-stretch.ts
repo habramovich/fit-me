@@ -38,6 +38,8 @@ export const crossBodyShoulderStretch: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution:
+    'Pull the arm in gently, below shoulder height. Ease off if the front of your shoulder pinches.',
   standard: {
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps,

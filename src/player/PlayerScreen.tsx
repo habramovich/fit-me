@@ -3,6 +3,7 @@ import { useMarks } from '../app/marksContext'
 import type { PlanParams } from '../app/router'
 import {
   EXERCISE_EQUIPMENT_LABEL,
+  cautionOf,
   equipmentOf,
   formatRange,
   getExercise,
@@ -19,7 +20,7 @@ import { PaceTag, TechniqueTag } from '../screens/parts'
 import { setAudioWanted, unlockAudio } from '../sound/engine'
 import { moodFor } from '../sound/mood'
 import { useSoundPrefs } from '../sound/prefs'
-import { summary } from './machine'
+import { isFirstTime, summary } from './machine'
 import { usePlayer } from './usePlayer'
 import { useSessionSound } from './useSessionSound'
 import './player.css'
@@ -246,8 +247,16 @@ export function PlayerScreen({
               Paused
             </p>
           </div>
-          {/* Keyed by the exercise: each one starts with How to closed (014). */}
-          <HowTo key={state.index} cues={v.cues} range={formatRange(dose)}>
+          {/* Keyed by the exercise: each one starts with How to closed (014), or open with the Take
+              care note on top when the person has never done it (016). Whether it is new is known
+              once the history has arrived (null until then). */}
+          <HowTo
+            key={state.index}
+            caution={cautionOf(exercise, v)}
+            openFirst={state.known === null ? null : isFirstTime(state)}
+            cues={v.cues}
+            range={formatRange(dose)}
+          >
             {/* On a timed exercise's ready view, and all through a rep exercise, which has no
                 ready view (015). */}
             {(ready || (!isTime && state.phase === 'doing')) && (
@@ -409,17 +418,30 @@ export function PlayerScreen({
   )
 }
 
-/** The "How to" toggle with the cues and range it opens; `children` sit beside the toggle. */
+/**
+ * The "How to" toggle with the Take care note, cues and range it opens; `children` sit beside the
+ * toggle. `openFirst`: open by itself for an exercise done for the first time (016); `null` while
+ * that isn't known yet. It is decided once, without remounting, so a tap is never lost.
+ */
 function HowTo({
+  caution,
+  openFirst,
   cues,
   range,
   children,
 }: {
+  caution: string
+  openFirst: boolean | null
   cues: string[]
   range: string
   children?: React.ReactNode
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(openFirst === true)
+  const [decided, setDecided] = useState(openFirst !== null)
+  if (!decided && openFirst !== null) {
+    setDecided(true)
+    if (openFirst) setOpen(true)
+  }
   return (
     <>
       <div className="player__tools">
@@ -439,6 +461,16 @@ function HowTo({
       </div>
       {open && (
         <div id="how-to" className="player__howto">
+          <p className="take-care small">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7.5v5.5M12 16.5v.01" />
+            </svg>
+            <span>
+              <strong>Take care: </strong>
+              {caution}
+            </span>
+          </p>
           <p className="muted small">{range}</p>
           <ul className="cues">
             {cues.map((c) => (

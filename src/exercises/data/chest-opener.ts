@@ -49,6 +49,8 @@ export const chestOpener: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 2,
+  caution:
+    'Open only as far as feels easy in the front of your shoulders; lower your arms if they pinch.',
   standard: {
     dose: { kind: 'reps', reps: 8, range: [6, 10], sets: 1, perSide: false },
     steps,

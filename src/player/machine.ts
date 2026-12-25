@@ -33,10 +33,12 @@ export interface PlayerState {
   /** Active (unpaused) seconds since the start, for the summary. */
   elapsed: number
   /**
-   * Exercises finished in earlier sessions, in any version (014). `null`: ask how it went after
-   * every exercise (the person's choice, or the history has not loaded yet).
+   * Exercises finished in earlier sessions, in any version (014). `null` until the history is read
+   * (or if the read fails): then every exercise counts as new.
    */
   known: string[] | null
+  /** The person asks for a rating after every exercise, not only new ones (014, 016). */
+  askAll: boolean
 }
 
 export type PlayerEvent =
@@ -56,6 +58,7 @@ export type PlayerEvent =
   | { type: 'hidden' }
   /** The exercises finished before, or `null` to ask after every exercise (014). */
   | { type: 'known'; ids: string[] | null }
+  | { type: 'askAll'; askAll: boolean }
 
 export const SWITCH_SIDE_SECONDS = 5
 export const COUNTDOWN_SECONDS = 3
@@ -80,7 +83,11 @@ function leaveReady(s: PlayerState): PlayerState {
   return { ...s, phase: 'countdown', remaining: COUNTDOWN_SECONDS }
 }
 
-export function initPlayer(items: PlayItem[], known: string[] | null = null): PlayerState {
+export function initPlayer(
+  items: PlayItem[],
+  known: string[] | null = null,
+  askAll = false,
+): PlayerState {
   const base: PlayerState = {
     items,
     index: 0,
@@ -91,21 +98,27 @@ export function initPlayer(items: PlayItem[], known: string[] | null = null): Pl
     outcomes: items.map(() => undefined),
     elapsed: 0,
     known,
+    askAll,
   }
   return goTo(base, 0)
 }
 
 /**
- * Whether finishing the current exercise asks how it went (014): always when `known` is null,
- * else only for an exercise never finished before, in an earlier session or earlier in this one.
+ * Whether the current exercise is new to the person (014, 016): never finished before, in an
+ * earlier session or earlier in this one. True while the history is unknown (`known` null).
  */
-export function asksRating(s: PlayerState): boolean {
+export function isFirstTime(s: PlayerState): boolean {
   if (s.known === null) return true
   const id = s.items[s.index].exerciseId
   if (s.known.includes(id)) return false
   return !s.outcomes.some(
     (o, i) => i !== s.index && o?.outcome === 'done' && s.items[i].exerciseId === id,
   )
+}
+
+/** Whether finishing the current exercise asks how it went (014): every time, or new ones only. */
+export function asksRating(s: PlayerState): boolean {
+  return s.askAll || isFirstTime(s)
 }
 
 /** The current exercise (or side) is complete: switch sides, ask for a rating, or move on. */
@@ -180,6 +193,8 @@ export function playerReducer(s: PlayerState, e: PlayerEvent): PlayerState {
       return { ...s, paused: false }
     case 'known':
       return { ...s, known: e.ids }
+    case 'askAll':
+      return { ...s, askAll: e.askAll }
   }
 }
 

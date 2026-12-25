@@ -68,6 +68,8 @@ export const circlingArms: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 5,
+  caution:
+    'Raise your arms only as high as feels easy for your shoulders; make the circles smaller if they complain.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [4, 8], sets: 1, perSide: false },
     steps,

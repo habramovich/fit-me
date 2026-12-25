@@ -73,6 +73,8 @@ export const flyingWildGoose: Exercise = {
   intensity: 'gentle',
   tags: ['breathing', 'balance'],
   batch: 5,
+  caution:
+    'Rise onto your toes only if you feel steady, with a chair nearby. Bend your knees only a little if they ache.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [4, 8], sets: 1, perSide: false },
     steps,

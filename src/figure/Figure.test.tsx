@@ -111,7 +111,12 @@ describe('Pose strip (011 US6)', () => {
 
 describe('Figure: kettlebell (012)', () => {
   const withBell = { ...spec, props: { bell: { hand: 'both', hang: 'down' } } } as typeof spec
-  const farBell = { ...spec, props: { bell: { hand: 'F', hang: 'arm' } } } as typeof spec
+  // Behind the body in side view only: in front view F is the figure's left hand (016).
+  const farBell = {
+    ...spec,
+    view: 'side',
+    props: { bell: { hand: 'F', hang: 'arm' } },
+  } as typeof spec
 
   it('draws no bell unless the figure has one', () => {
     const { container } = render(<Figure spec={spec} still={0} />)
@@ -157,5 +162,22 @@ describe('Figure: kettlebell (012)', () => {
     expect(far.bellIndex).toBeGreaterThan(-1)
     expect(far.bellIndex).toBeLessThan(far.bodyIndex)
     expect(both.bellIndex).toBeGreaterThan(both.bodyIndex)
+  })
+
+  it('draws a passed bell in front or behind the body as its key pose says (016)', () => {
+    const passed = {
+      ...spec,
+      props: { bell: { hand: 'N', hang: 'down', at: ['N', 'back'] } },
+    } as typeof spec
+    const order = (frame: number) => {
+      const { container, unmount } = render(<Figure spec={passed} still={frame} />)
+      const nodes = [...container.querySelectorAll('svg > *')]
+      const bellIndex = nodes.findIndex((n) => n.classList.contains('fm-bell'))
+      const bodyIndex = nodes.findIndex((n) => n.querySelector('line, path[stroke-width]'))
+      unmount()
+      return bellIndex > bodyIndex ? 'front' : 'behind'
+    }
+    expect(order(0)).toBe('front')
+    expect(order(1)).toBe('behind')
   })
 })

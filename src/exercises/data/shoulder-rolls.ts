@@ -56,6 +56,7 @@ export const shoulderRolls: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution: 'Roll slowly, and make the circles smaller if your neck or shoulders complain.',
   standard: {
     dose: {
       kind: 'reps',

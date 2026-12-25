@@ -39,6 +39,8 @@ export const marchInPlace: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 3,
+  caution:
+    'Lift your knees only as high as feels easy. Slow down if you get out of breath; you should still be able to talk.',
   standard: {
     dose: { kind: 'time', seconds: 45, range: [30, 60], perSide: false },
     steps,

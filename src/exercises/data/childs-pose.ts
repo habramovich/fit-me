@@ -47,6 +47,8 @@ export const childsPose: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 2,
+  caution:
+    'Put a cushion between your hips and heels, or under your forehead, if your knees or back complain.',
   standard: {
     dose: { kind: 'time', seconds: 60, range: [30, 90], perSide: false },
     steps,

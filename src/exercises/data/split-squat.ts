@@ -48,6 +48,7 @@ export const splitSquat: Exercise = {
   intensity: 'moderate',
   tags: ['boneLoading', 'balance'],
   batch: 4,
+  caution: 'Hold the wall and lower only partway at first. Skip it if your front knee hurts.',
   standard: {
     dose: { kind: 'reps', reps: 8, range: [6, 12], sets: 2, perSide: true },
     steps,

@@ -48,6 +48,7 @@ export const windshieldWipers: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution: 'Let your knees drop only a little each way and move slowly, shoulders on the mat.',
   standard: {
     dose: { kind: 'reps', reps: 8, range: [6, 10], sets: 1, perSide: true },
     steps,

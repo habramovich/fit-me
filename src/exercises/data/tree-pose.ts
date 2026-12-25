@@ -54,6 +54,8 @@ export const treePose: Exercise = {
   intensity: 'gentle',
   tags: ['balance'],
   batch: 2,
+  caution:
+    'Stand near a wall or chair. Rest your foot on the ankle or calf, never against the side of the knee.',
   standard: {
     dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: true },
     steps,

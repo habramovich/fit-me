@@ -71,6 +71,8 @@ export const waveHandsLikeClouds: Exercise = {
   intensity: 'gentle',
   tags: ['balance'],
   batch: 2,
+  caution:
+    'Keep the knee bend small, and turn from the waist only as far as feels easy for your back.',
   standard: {
     dose: { kind: 'time', seconds: 60, range: [45, 120], perSide: false },
     steps,

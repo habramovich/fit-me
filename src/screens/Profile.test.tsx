@@ -57,6 +57,22 @@ describe('Profile: equipment (012)', () => {
   })
 })
 
+describe('Profile: yoga strap and blocks (016)', () => {
+  it('offers both, off by default, and saves Yoga blocks when ticked', async () => {
+    const u = userEvent.setup()
+    render(<Profile user={user} record={null} profile={DEFAULT_PROFILE} />)
+    const group = screen.getByRole('group', { name: 'Equipment' })
+    const strap = within(group).getByRole('button', { name: 'Yoga strap' })
+    const blocks = within(group).getByRole('button', { name: 'Yoga blocks' })
+    expect(strap).toHaveAttribute('aria-pressed', 'false')
+    expect(blocks).toHaveAttribute('aria-pressed', 'false')
+    await u.click(blocks)
+    expect(saveProfile).toHaveBeenCalledWith('u1', {
+      equipment: [...DEFAULT_PROFILE.equipment, 'block'],
+    })
+  })
+})
+
 describe('Profile: sound (009)', () => {
   it('starts with music off and cues on, and saves changes', async () => {
     const u = userEvent.setup()

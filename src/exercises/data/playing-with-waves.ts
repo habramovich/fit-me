@@ -68,6 +68,8 @@ export const playingWithWaves: Exercise = {
   intensity: 'gentle',
   tags: ['breathing', 'balance'],
   batch: 5,
+  caution:
+    'Shift your weight slowly and keep a chair nearby. Lift your heels less if your balance or ankles complain.',
   standard: {
     dose: { kind: 'reps', reps: 5, range: [4, 8], sets: 1, perSide: true },
     steps,

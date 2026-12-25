@@ -73,14 +73,23 @@ local work uses the emulators with project `demo-fitme`.
    shin ≈ 42, upper arm ≈ 30, forearm ≈ 28). A held kettlebell is `props.bell` (`hand` N, F or
    both; `hang` down or along the arm), drawn at the wrist(s) in every pose; every version of a
    kettlebell exercise lists `kettlebell` in its equipment (012,
-   `specs/012-strength-batch/contracts/exercise-content.md`).
-3. Every transition needs a label and arrows (a two-pose figure may give only the outward
+   `specs/012-strength-batch/contracts/exercise-content.md`). One bell only: the owners have no
+   pair. A bell passed between hands or behind the back sets `bell.at`, one anchor per keyframe
+   (`N`, `F`, `both`, `back`; 016, `specs/016-kettlebell-cautions/contracts/exercise-content.md`).
+   Equipment also includes `strap` and `block` (yoga strap, yoga blocks, 016); a version that
+   needs one lists it in its own `equipment`, and the planner skips it for people without.
+3. Every exercise needs a `caution` (the Take care note; a version may have its own), written to
+   `specs/016-kettlebell-cautions/contracts/take-care.md`: when to be careful or skip it, 20–180
+   characters, 1–2 sentences. Safety wording ("pain", "pinch", "stop if") belongs only there;
+   the test fails if steps or cues carry it. The player opens How to, which shows the note first,
+   the first time a person does an exercise (016).
+4. Every transition needs a label and arrows (a two-pose figure may give only the outward
    arrows; the return reverses them). Repeated movements in side view need `breath` per
    transition. Doses need a target inside the recommended range. Cardio needs a `lowImpact`
    version. Pace (Hold, Slow and controlled, Flowing, Brisk) comes from technique and dose
    (`paceOf`); set `pace` only for an exception. A hold stays on key pose 1 unless the figure
    sets `holdAt`; repetitions need `secondsPerRep`, which sets the figure's speed.
-4. `npm test` validates all of it. Then look at every keyframe before asking the owner:
+5. `npm test` validates all of it. Then look at every keyframe before asking the owner:
    `npm run render:figures` (or `FIGURES=id1,id2`) writes `figure-renders/<id>.png`, one row per
    version and one column per key pose with that move's arrows, drawn from the real `<Figure>`.
    Movements in the horizontal plane (e.g. hip circles) use a `ring` instead of arrows; circles
@@ -88,7 +97,7 @@ local work uses the emulators with project `demo-fitme`.
    Check the Doodle style too: `STYLE=doodle` writes `figure-renders/<id>-doodle.png`. Its face
    direction is guessed from how the joints bend; if a face looks the wrong way, set the figure's
    `nose` (`'left' | 'right' | 'up' | 'down'`, where the nose points in keyframe 0).
-5. Owner review: `npx firebase hosting:channel:deploy batch-<n> --expires 7d --project
+6. Owner review: `npx firebase hosting:channel:deploy batch-<n> --expires 7d --project
    fit-me-today`, then open the preview URL + `#/review`.
 
 ## Lessons

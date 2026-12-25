@@ -53,6 +53,8 @@ export const repulseMonkey: Exercise = {
   intensity: 'gentle',
   tags: ['balance'],
   batch: 3,
+  caution:
+    'Step back slowly, feeling for the floor with your toes. Keep a chair nearby if you feel unsteady.',
   standard: {
     dose: { kind: 'time', seconds: 60, range: [45, 120], perSide: false },
     steps,

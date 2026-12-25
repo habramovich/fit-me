@@ -47,6 +47,8 @@ export const sideLungeStretch: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution:
+    'Keep the bent knee over your toes and the stance narrow at first. Skip it if your knee hurts.',
   standard: {
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps,

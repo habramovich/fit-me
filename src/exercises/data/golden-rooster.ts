@@ -65,6 +65,8 @@ export const goldenRooster: Exercise = {
   intensity: 'gentle',
   tags: ['balance'],
   batch: 3,
+  caution:
+    'Stand near a wall or chair and lift the knee only a little at first. Skip it if your standing ankle hurts.',
   standard: {
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps,

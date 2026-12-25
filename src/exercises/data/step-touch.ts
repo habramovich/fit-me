@@ -51,6 +51,8 @@ export const stepTouch: Exercise = {
   intensity: 'moderate',
   tags: ['balance'],
   batch: 3,
+  caution:
+    'Keep the steps small if your knees or hips complain. Slow down if you can’t talk easily.',
   standard: {
     dose: { kind: 'time', seconds: 45, range: [30, 60], perSide: false },
     steps,

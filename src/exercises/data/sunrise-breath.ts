@@ -63,6 +63,8 @@ export const sunriseBreath: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 2,
+  caution:
+    'Raise your arms only as high as is easy for your shoulders. Breathe calmly; never force a deep breath.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [5, 8], sets: 1, perSide: false },
     steps,

@@ -62,6 +62,8 @@ export const taiChiCommencement: Exercise = {
   intensity: 'gentle',
   tags: ['breathing', 'balance'],
   batch: 2,
+  caution:
+    'Keep the knee bend small if your knees ache. Let your shoulders stay relaxed as the arms rise.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [4, 8], sets: 1, perSide: false },
     steps,

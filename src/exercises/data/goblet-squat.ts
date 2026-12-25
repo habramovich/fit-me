@@ -55,6 +55,13 @@ const steps = [
   'Breathe out and push through your feet to stand.',
 ]
 
+// Harder (016): hold the bottom of the squat for three seconds.
+const pauseFigure: FigureSpec = {
+  ...figure,
+  labels: ['Sit down and hold for three seconds', 'Stand up through your feet'],
+  alt: 'Standing and holding a kettlebell at the chest with both hands, seen from the side; breathing in, the hips sit back and down into a squat and hold there for three seconds; breathing out, the legs push and the body stands tall.',
+}
+
 export const gobletSquat: Exercise = {
   id: 'goblet-squat',
   name: 'Goblet squat',
@@ -68,6 +75,8 @@ export const gobletSquat: Exercise = {
   intensity: 'moderate',
   tags: ['boneLoading'],
   batch: 8,
+  caution:
+    'Squat only as low as your knees allow, knees over your toes. Use the chair version if your knees ache.',
   standard: {
     dose: { kind: 'reps', reps: 8, range: [6, 12], sets: 2, perSide: false },
     steps,
@@ -88,5 +97,18 @@ export const gobletSquat: Exercise = {
     figure: chairFigure,
     secondsPerRep: 5,
     equipment: ['kettlebell', 'chair'],
+  },
+  harder: {
+    dose: { kind: 'reps', reps: 6, range: [5, 8], sets: 2, perSide: false },
+    steps: [
+      steps[0],
+      'Breathe in and sit your hips back and down, chest tall and heels on the floor.',
+      'Hold still at the bottom for three seconds, breathing.',
+      'Breathe out and push through your feet to stand.',
+    ],
+    cues: ['Three-second pause', 'Chest tall', 'Knees over toes'],
+    breathing: 'Breathe in as you sit down, keep breathing in the pause, out as you stand.',
+    figure: pauseFigure,
+    secondsPerRep: 7,
   },
 }

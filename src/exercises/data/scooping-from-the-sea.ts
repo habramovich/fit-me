@@ -77,6 +77,8 @@ export const scoopingFromTheSea: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 5,
+  caution:
+    'Bend forward only as far as is easy, knees soft, and rise slowly. Stay more upright if your lower back complains.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [4, 8], sets: 1, perSide: false },
     steps,

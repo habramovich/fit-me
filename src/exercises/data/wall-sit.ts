@@ -47,6 +47,7 @@ export const wallSit: Exercise = {
   intensity: 'moderate',
   tags: ['boneLoading'],
   batch: 4,
+  caution: 'Slide down only partway, with your knees over your ankles. Come up if your knees ache.',
   standard: {
     dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: false },
     steps,

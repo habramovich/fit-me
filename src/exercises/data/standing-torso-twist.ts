@@ -96,6 +96,7 @@ export const standingTorsoTwist: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 7,
+  caution: 'Turn gently and let your arms swing loose. Keep the turn small if your back complains.',
   // A steady swinging rhythm; Brisk is kept for cardio.
   pace: 'flowing',
   standard: {

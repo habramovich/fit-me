@@ -43,6 +43,7 @@ export const sideLyingLegLifts: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 4,
+  caution: 'Lift only a little and keep your hips stacked. Stop if the side of your hip hurts.',
   standard: {
     dose: { kind: 'reps', reps: 12, range: [10, 15], sets: 2, perSide: true },
     steps,

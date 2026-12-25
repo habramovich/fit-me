@@ -57,6 +57,8 @@ export const carryingTheMoon: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 5,
+  caution:
+    'Lean back only a little and keep your neck relaxed. Skip the lean if you feel dizzy or your back pinches.',
   standard: {
     dose: { kind: 'reps', reps: 4, range: [3, 6], sets: 1, perSide: true },
     steps,

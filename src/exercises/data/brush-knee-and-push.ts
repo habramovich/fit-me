@@ -52,6 +52,8 @@ export const brushKneeAndPush: Exercise = {
   intensity: 'gentle',
   tags: ['balance'],
   batch: 3,
+  caution:
+    'Keep the front knee over the ankle and the step short. Use a narrower stance if your knees ache.',
   standard: {
     dose: { kind: 'time', seconds: 60, range: [45, 120], perSide: false },
     steps,

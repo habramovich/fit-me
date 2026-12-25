@@ -45,6 +45,8 @@ export const supineTwist: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 4,
+  caution:
+    'Lower your knees only as far as is easy; put a cushion under them if your lower back pulls.',
   standard: {
     dose: { kind: 'time', seconds: 30, range: [20, 60], perSide: true },
     steps,

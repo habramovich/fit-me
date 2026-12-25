@@ -59,6 +59,8 @@ export const neckSideStretch: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution:
+    'Tilt gently and never pull on your head. Stop if you feel dizzy or tingling in your arm.',
   standard: {
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps,

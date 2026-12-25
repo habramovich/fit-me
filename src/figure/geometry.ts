@@ -2,6 +2,7 @@
 // See specs/002-exercise-library-player/research.md (R3).
 import type {
   Arrow,
+  BellHand,
   Breath,
   FigureSpec,
   Limbs,
@@ -378,4 +379,34 @@ export function bellAt(
   const len = Math.hypot(dx, dy)
   const [ux, uy] = len > 0 ? [dx / len, dy / len] : [0, -1]
   return { handle, body: [handle[0] + ux * BELL_REACH, handle[1] + uy * BELL_REACH] }
+}
+
+/**
+ * Where the bell is drawn at a point of the animation (012, 016), and whether it goes behind the
+ * body: in side view when the far hand holds it, in either view when both hands are at the back.
+ * Without `at`, as `bellAt`. With `at` (a bell passed between the hands), the bell moves in a
+ * straight line from the anchor of one keyframe's hand to the next's, both taken on the current
+ * pose, and changes between behind and in front halfway.
+ */
+export function bellAtPhase(
+  spec: FigureSpec,
+  pose: Pose,
+  transition: number,
+  k: number,
+): { handle: Point; body: Point; behind: boolean } | null {
+  const bell = spec.props?.bell
+  if (!bell) return null
+  // In side view the far hand's bell goes behind the body; in front view F is the figure's left
+  // hand, beside the body, so nothing is behind except both hands at the back.
+  const farBehind = (h: BellHand) => h === 'back' || (h === 'F' && spec.view === 'side')
+  if (!bell.at) return { ...bellAt(pose, bell), behind: farBehind(bell.hand) }
+  const n = spec.keyframes.length
+  const from = bell.at[transition % n]
+  const to = bell.at[(transition + 1) % n]
+  const anchor = (h: BellHand) => bellAt(pose, { hand: h === 'back' ? 'both' : h, hang: bell.hang })
+  const a = anchor(from)
+  const b = anchor(to)
+  const lerp = (p: Point, q: Point): Point => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]
+  const now = k < 0.5 ? from : to
+  return { handle: lerp(a.handle, b.handle), body: lerp(a.body, b.body), behind: farBehind(now) }
 }

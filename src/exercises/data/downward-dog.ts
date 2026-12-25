@@ -71,6 +71,8 @@ export const downwardDog: Exercise = {
   intensity: 'moderate',
   tags: ['boneLoading'],
   batch: 4,
+  caution:
+    'Bend your knees as much as you need. Use the easier version if your wrists or shoulders complain.',
   standard: {
     dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: false },
     steps,

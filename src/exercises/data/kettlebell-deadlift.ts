@@ -62,6 +62,35 @@ const steps = [
   'Push your hips back again to lower the bell to the floor under control.',
 ]
 
+// Harder (016): the suitcase deadlift, the bell in one hand at the side.
+const suitcaseBell = { hand: 'N', hang: 'down' } as const
+const suitcaseStanding: Pose = {
+  ...standing,
+  N: limbs([101, 76], [101, 100], [102, 126], [100, 150], [88, 151]),
+  F: limbs([104, 75], [104, 99], [106, 126], [105, 150], [93, 151]),
+}
+const suitcaseDown: Pose = {
+  head: [70, 50],
+  sh: [86, 66],
+  hip: [118, 106],
+  N: limbs([86, 92], [86, 116], [98, 124], [100, 150], [88, 151]),
+  F: limbs([90, 91], [91, 115], [102, 124], [105, 150], [93, 151]),
+}
+const suitcaseFigure: FigureSpec = {
+  view: 'side',
+  props: { bell: suitcaseBell },
+  keyframes: [suitcaseStanding, suitcaseDown],
+  arrows: [
+    [
+      { p: [112, 84], q: [134, 92], bend: 0 },
+      { p: [66, 100], q: [66, 124], bend: 0 },
+    ],
+  ],
+  labels: ['Push the hips back and lower the bell at your side', 'Stand tall, shoulders level'],
+  breath: ['in', 'out'],
+  alt: 'Standing with a kettlebell hanging in one hand at the side, seen from the side; breathing in, the hips push back and the knees bend as the bell lowers beside the foot, back flat; breathing out, the body stands tall with the shoulders level.',
+}
+
 export const kettlebellDeadlift: Exercise = {
   id: 'kettlebell-deadlift',
   name: 'Kettlebell deadlift',
@@ -75,6 +104,8 @@ export const kettlebellDeadlift: Exercise = {
   intensity: 'moderate',
   tags: ['boneLoading'],
   batch: 8,
+  caution:
+    'Keep your back flat and hinge from the hips, with a light bell. Stop if your lower back, not your hips, does the work.',
   standard: {
     dose: { kind: 'reps', reps: 8, range: [6, 12], sets: 2, perSide: false },
     steps,
@@ -94,6 +125,19 @@ export const kettlebellDeadlift: Exercise = {
     cues: ['Bell raised', 'Hips back, back flat', 'Stand tall'],
     breathing: 'Breathe in as you hinge down, out as you stand.',
     figure: shallowFigure,
+    secondsPerRep: 5,
+  },
+  harder: {
+    dose: { kind: 'reps', reps: 6, range: [5, 8], sets: 2, perSide: true },
+    steps: [
+      'Stand with the kettlebell on the floor beside one foot.',
+      'Breathe in, push your hips back and bend your knees, back flat, and take the handle in the hand on that side.',
+      'Breathe out and stand tall, keeping your shoulders level: don’t lean toward the bell.',
+      'Lower it back beside your foot under control. Finish your reps, then switch sides.',
+    ],
+    cues: ['Shoulders level', 'Hips back, back flat', 'Stand tall'],
+    breathing: 'Breathe in as you lower, out as you stand.',
+    figure: suitcaseFigure,
     secondsPerRep: 5,
   },
 }

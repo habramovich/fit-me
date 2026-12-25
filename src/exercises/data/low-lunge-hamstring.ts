@@ -84,6 +84,8 @@ export const lowLungeHamstring: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution:
+    'Pad under the back knee and lean only as far as is easy. Ease off if the back of your thigh pulls sharply.',
   standard: {
     dose: { kind: 'reps', reps: 5, range: [4, 8], sets: 1, perSide: true },
     steps,

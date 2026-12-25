@@ -76,6 +76,8 @@ export const rowingTheBoat: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 5,
+  caution:
+    'Bend forward only a little, knees soft. Stay more upright if your lower back complains.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [4, 8], sets: 1, perSide: false },
     steps,

@@ -1,7 +1,7 @@
 // Batch review (research R4): every exercise and version animating side by side, for the owner to
 // approve. Shown in development and on Firebase Hosting preview channels only.
 import { useState } from 'react'
-import { allExercises, formatDose, formatRange, paceOf } from '../exercises'
+import { allExercises, cautionOf, formatDose, formatRange, paceOf } from '../exercises'
 import { PACE_LABEL, TECHNIQUE_LABEL, type VersionKey } from '../exercises/types'
 import { Figure } from '../figure/Figure'
 
@@ -60,6 +60,9 @@ export function Review() {
                       <li key={c}>{c}</li>
                     ))}
                   </ul>
+                  <p className="small">
+                    <strong>Take care:</strong> {cautionOf(e, v)}
+                  </p>
                 </div>
               )
             })}

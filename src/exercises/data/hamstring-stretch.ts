@@ -79,6 +79,8 @@ export const hamstringStretch: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution:
+    'Keep your back long and the knee soft. Lean less if you feel a pull behind the knee or in your lower back.',
   standard: {
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps,

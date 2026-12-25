@@ -59,6 +59,8 @@ export const gluteBridge: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 1,
+  caution:
+    'Lift with your hips, not by arching your lower back. Lift less high if your back or knees complain.',
   standard: {
     dose: { kind: 'reps', reps: 12, range: [10, 15], sets: 2, perSide: false },
     steps,

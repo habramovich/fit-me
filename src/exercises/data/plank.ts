@@ -86,6 +86,8 @@ export const plank: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 8,
+  caution:
+    'Drop your knees if your lower back sags or aches. Breathe steadily; never hold your breath.',
   standard: {
     dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: false },
     steps,

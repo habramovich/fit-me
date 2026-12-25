@@ -94,6 +94,8 @@ export const superman: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 7,
+  caution:
+    'Reach long rather than high, neck long. If your lower back pinches, lift one arm and the opposite leg instead.',
   standard: {
     dose: { kind: 'reps', reps: 8, range: [6, 12], sets: 2, perSide: false },
     steps,

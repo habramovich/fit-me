@@ -11,7 +11,8 @@
 | `technique` | `'yoga' \| 'taichi' \| 'strength' \| 'mobility' \| 'cardio'` | |
 | `worksAreas` | `BodyArea[]` | at least 1 |
 | `loadsAreas` | `BodyArea[]` | may be empty; used by the later planner |
-| `equipment` | `('none' \| 'mat' \| 'chair' \| 'wall' \| 'band' \| 'kettlebell')[]` | at least 1 |
+| `equipment` | `('none' \| 'mat' \| 'chair' \| 'wall' \| 'band' \| 'kettlebell' \| 'strap' \| 'block')[]` | at least 1; `strap` and `block` (yoga strap, yoga blocks) since 016 |
+| `caution` | string | required (016): the Take care note, 20–180 chars, 1–2 sentences; see `specs/016-kettlebell-cautions/contracts/take-care.md` |
 | `level` | `'beginner' \| 'intermediate' \| 'advanced'` | |
 | `phases` | `('warmup' \| 'main' \| 'cooldown')[]` | at least 1 |
 | `standard` | `Version` | required |
@@ -33,6 +34,8 @@ cardio).
 | `figure` | `FigureSpec` | required |
 | `secondsPerRep` | number | for time estimates; default 4 |
 | `lowImpact` | boolean | cardio only; no jumping |
+| `caution` | string | optional (016): replaces the exercise's Take care note for this version |
+| `equipment` | `Equipment[]` | optional (014): replaces the exercise's list for this version |
 
 `RepsDose` = `{ kind: 'reps', reps: number, range: [min, max], sets: number, perSide: boolean }`
 with `1 ≤ min ≤ reps ≤ max ≤ 50`, sets 1–5. Shown as "2 × 8 per side · 6–10 recommended".

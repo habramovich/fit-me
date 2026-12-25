@@ -40,6 +40,8 @@ export const heelFlicks: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 3,
+  caution:
+    'Skip it if the front of your knee hurts, or flick the heel only partway. Slow down if you can’t talk easily.',
   standard: {
     dose: { kind: 'time', seconds: 45, range: [30, 60], perSide: false },
     steps,

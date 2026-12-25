@@ -5,6 +5,7 @@ import {
   SWITCH_SIDE_SECONDS,
   asksRating,
   initPlayer,
+  isFirstTime,
   playerReducer,
   summary,
   type PlayItem,
@@ -293,6 +294,14 @@ describe('player machine', () => {
       expect(run(begin(s), { type: 'done' }).phase).toBe('rating')
     })
 
+    it('asks after every exercise when the person chose that, even for known ones (016)', () => {
+      const s = run(begin(initPlayer(list, ['a', 'b'], true)), { type: 'done' })
+      expect(s.phase).toBe('rating')
+      expect(asksRating(begin(initPlayer(list, ['a'], false)))).toBe(false)
+      const later = run(initPlayer(list, ['a']), { type: 'askAll', askAll: true })
+      expect(asksRating(begin(later))).toBe(true)
+    })
+
     it('changes behaviour when the history arrives mid-session', () => {
       let s = run(begin(initPlayer(list)), { type: 'known', ids: ['a'] }, { type: 'done' })
       expect(s).toMatchObject({ index: 1, phase: 'ready' })
@@ -327,5 +336,36 @@ describe('player machine', () => {
 
   it('handles an empty list', () => {
     expect(initPlayer([]).phase).toBe('finished')
+  })
+
+  describe('first time (016)', () => {
+    const list: PlayItem[] = [
+      { exerciseId: 'a', version: 'standard', dose: reps(10, 1) },
+      { exerciseId: 'b', version: 'standard', dose: reps(10, 1) },
+      { exerciseId: 'a', version: 'easier', dose: reps(8, 1) },
+    ]
+
+    it('counts every exercise as new while the history is unknown', () => {
+      expect(isFirstTime(initPlayer(list))).toBe(true)
+    })
+
+    it('knows an exercise finished in an earlier session', () => {
+      expect(isFirstTime(initPlayer(list, ['a']))).toBe(false)
+      expect(isFirstTime(initPlayer(list, ['b']))).toBe(true)
+    })
+
+    it('knows an exercise finished earlier in this session, but not one only skipped', () => {
+      let s = run(initPlayer(list, []), { type: 'done' }, { type: 'rate', rating: 'right' })
+      s = run(s, { type: 'skip' })
+      expect(s.index).toBe(2)
+      expect(isFirstTime(s)).toBe(false)
+      const skipped = run(initPlayer(list, []), { type: 'skip' }, { type: 'skip' })
+      expect(isFirstTime(skipped)).toBe(true)
+    })
+
+    it('does not depend on the rating choice', () => {
+      expect(isFirstTime(initPlayer(list, ['a'], true))).toBe(false)
+      expect(isFirstTime(initPlayer(list, [], true))).toBe(true)
+    })
   })
 })

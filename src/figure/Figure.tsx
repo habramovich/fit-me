@@ -6,7 +6,7 @@ import {
   HEAD_R,
   WIDTH,
   arrowPaths,
-  bellAt,
+  bellAtPhase,
   breathFor,
   collar,
   face,
@@ -139,10 +139,11 @@ export function Figure({
   const lift = doodle ? DOODLE_SEAT_LIFT : 0
 
   const arrows = thumbnail || phase.held ? [] : transitionArrows(spec, phase.transition)
-  // A held kettlebell follows the hand(s); the far hand's goes behind the body (012).
-  const bell = spec.props?.bell
-  const bellEl = bell && <Kettlebell at={bellAt(pose, bell)} doodle={doodle} />
-  const bellBehind = bell?.hand === 'F'
+  // A held kettlebell follows the hand(s); the far hand's goes behind the body (012). A passed
+  // bell moves from hand to hand between key poses (016).
+  const bell = bellAtPhase(spec, pose, phase.transition, phase.k)
+  const bellEl = bell && <Kettlebell at={bell} doodle={doodle} />
+  const bellBehind = bell?.behind ?? false
   const ring = spec.ring ? ringPaths(spec.ring) : null
   const dot = spec.ring ? ringDot(spec.ring, n, phase) : null
   const dotEl = dot && (

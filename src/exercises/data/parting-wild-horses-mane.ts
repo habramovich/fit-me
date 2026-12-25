@@ -53,6 +53,8 @@ export const partingWildHorsesMane: Exercise = {
   intensity: 'gentle',
   tags: ['balance'],
   batch: 3,
+  caution:
+    'Keep your steps short and the front knee over your toes. Use a smaller stance if your knees ache.',
   standard: {
     dose: { kind: 'time', seconds: 60, range: [45, 120], perSide: false },
     steps,
