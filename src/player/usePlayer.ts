@@ -42,7 +42,9 @@ export function usePlayer(
   /** A kept plan being played: marked used on the first exercise done (spec 006 FR-004). */
   planId?: string,
 ): UsePlayer {
-  const [state, dispatch] = useReducer(playerReducer, items, initPlayer)
+  const [state, dispatch] = useReducer(playerReducer, items, (list) =>
+    initPlayer(list, null, askRating === 'all'),
+  )
   const sessionId = useRef<string | null>(null)
   // Latest active seconds, read when saving (ticks alone never cause a write).
   const elapsed = useRef(0)
@@ -91,10 +93,15 @@ export function usePlayer(
       recordItems(uid, sessionId.current, sessionItems, elapsed.current)
   }, [uid, finished, sessionItems])
 
-  // Which exercises are new (014): read the person's past sessions once. Until they arrive, or if
-  // the read fails, `known` stays null and every finished exercise asks, as before.
   useEffect(() => {
-    if (askRating === 'all' || !uid) {
+    dispatch({ type: 'askAll', askAll: askRating === 'all' })
+  }, [askRating])
+
+  // Which exercises are new (014, 016): read the person's past sessions once, whatever the rating
+  // choice, since How to also opens by itself for new exercises. Until they arrive, or if the read
+  // fails, `known` stays null and every exercise counts as new.
+  useEffect(() => {
+    if (!uid) {
       dispatch({ type: 'known', ids: null })
       return
     }
@@ -106,7 +113,7 @@ export function usePlayer(
     return () => {
       cancelled = true
     }
-  }, [uid, askRating])
+  }, [uid])
 
   const planUsed = useRef(false)
   useEffect(() => {

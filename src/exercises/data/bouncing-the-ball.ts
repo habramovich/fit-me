@@ -76,6 +76,8 @@ export const bouncingTheBall: Exercise = {
   intensity: 'gentle',
   tags: ['balance'],
   batch: 5,
+  caution:
+    'Lift the heel only a little and keep a chair nearby. Skip it if your ankle or knee hurts.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [4, 8], sets: 1, perSide: true },
     steps,

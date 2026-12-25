@@ -57,6 +57,7 @@ export const holdingABall: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 5,
+  caution: 'Lift your arms only as high as is easy, with your shoulders low and relaxed.',
   standard: {
     dose: { kind: 'reps', reps: 4, range: [3, 6], sets: 1, perSide: true },
     steps,

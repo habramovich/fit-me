@@ -40,6 +40,12 @@ const steps = [
   'Finish your reps, then switch sides.',
 ]
 
+// Harder (016): the same press with a slow, three-second lowering.
+const slowFigure: FigureSpec = {
+  ...figure,
+  labels: ['Press the bell straight up', 'Lower it slowly, counting three'],
+}
+
 export const kettlebellPress: Exercise = {
   id: 'kettlebell-press',
   name: 'Kettlebell press',
@@ -53,6 +59,8 @@ export const kettlebellPress: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 8,
+  caution:
+    'Skip it if lifting your arm overhead hurts your shoulder. Keep your ribs down; don’t arch your lower back.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [5, 10], sets: 2, perSide: true },
     steps,
@@ -75,5 +83,18 @@ export const kettlebellPress: Exercise = {
     secondsPerRep: 5,
     position: 'seated',
     equipment: ['kettlebell', 'chair'],
+  },
+  harder: {
+    dose: { kind: 'reps', reps: 5, range: [4, 6], sets: 2, perSide: true },
+    steps: [
+      steps[0],
+      steps[1],
+      'Breathe in and lower the bell back to your shoulder slowly, counting three.',
+      steps[3],
+    ],
+    cues: ['Three seconds down', 'Ribs down', 'Straight wrist'],
+    breathing: 'Breathe out as you press, in as you lower slowly.',
+    figure: slowFigure,
+    secondsPerRep: 6,
   },
 }

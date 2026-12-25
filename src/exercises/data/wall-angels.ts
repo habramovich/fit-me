@@ -46,6 +46,8 @@ export const wallAngels: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 2,
+  caution:
+    'Keep the movement small if your shoulders pinch as your arms rise, or use the easier version away from the wall.',
   standard: {
     dose: { kind: 'reps', reps: 8, range: [6, 12], sets: 1, perSide: false },
     steps,
@@ -59,9 +61,9 @@ export const wallAngels: Exercise = {
     steps: [
       'Stand a hand’s width from the wall instead of against it.',
       'Make the goalpost shape and slide the arms up and down in the air.',
-      'Keep it small and pain-free.',
+      'Keep the movement small and easy.',
     ],
-    cues: ['Away from the wall', 'Small range', 'Pain-free'],
+    cues: ['Away from the wall', 'Small range', 'Slow and smooth'],
     breathing: 'Breathe in as the arms rise, out as they lower.',
     figure,
     secondsPerRep: 5,

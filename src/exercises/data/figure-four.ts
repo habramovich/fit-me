@@ -70,6 +70,8 @@ export const figureFour: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 1,
+  caution:
+    'Skip it if the crossed knee hurts. Keep that foot flexed and pull the legs in only gently.',
   standard: {
     dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: true },
     steps,

@@ -71,6 +71,8 @@ export const stepJacks: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 3,
+  caution:
+    'Keep your arms below shoulder height if your shoulders complain. Slow down if you can’t talk easily.',
   standard: {
     dose: { kind: 'time', seconds: 45, range: [30, 60], perSide: false },
     steps,

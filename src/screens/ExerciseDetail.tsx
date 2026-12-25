@@ -3,6 +3,8 @@ import { goBack, href } from '../app/router'
 import { saveProfile } from '../data/repo/users'
 import {
   EXERCISE_EQUIPMENT_LABEL,
+  cautionOf,
+  equipmentOf,
   getExercise,
   formatDose,
   formatRange,
@@ -131,6 +133,17 @@ export function ExerciseDetail({
         </ol>
       </section>
 
+      <section className="take-care" aria-labelledby="care-h">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7.5v5.5M12 16.5v.01" />
+        </svg>
+        <p>
+          <strong id="care-h">Take care: </strong>
+          {cautionOf(exercise, version)}
+        </p>
+      </section>
+
       <section className="breath-note" aria-label="Breathing">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 10h11a3 3 0 1 0-3-3M4 14h14a3 3 0 1 1-3 3" />
@@ -145,7 +158,11 @@ export function ExerciseDetail({
         </div>
         <div>
           <dt>Equipment</dt>
-          <dd>{exercise.equipment.map((q) => EXERCISE_EQUIPMENT_LABEL[q]).join(', ')}</dd>
+          <dd>
+            {equipmentOf(exercise, version)
+              .map((q) => EXERCISE_EQUIPMENT_LABEL[q])
+              .join(', ')}
+          </dd>
         </div>
       </dl>
 

@@ -80,6 +80,7 @@ export const twistAndPushPalms: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 5,
+  caution: 'Turn from the waist only as far as is easy for your back. Keep your knees soft.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [4, 8], sets: 1, perSide: true },
     steps,

@@ -76,6 +76,7 @@ export const taiChiPunching: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 5,
+  caution: 'Punch slowly without locking your elbow. Keep the knee bend small if your knees ache.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [4, 10], sets: 1, perSide: true },
     steps,

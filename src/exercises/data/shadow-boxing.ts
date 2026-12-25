@@ -62,6 +62,8 @@ export const shadowBoxing: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 3,
+  caution:
+    'Punch without locking your elbows and keep your shoulders relaxed. Slow down if you can’t talk easily.',
   standard: {
     dose: { kind: 'time', seconds: 45, range: [30, 60], perSide: false },
     steps,

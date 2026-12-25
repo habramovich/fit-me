@@ -1,8 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MarksProvider } from '../app/marks'
-import { getExercise } from '../exercises'
+import { allExercises, cautionOf, getExercise } from '../exercises'
 import { SoundPrefsContext } from '../sound/prefs'
 import { PlayerScreen } from './PlayerScreen'
 
@@ -255,13 +255,13 @@ describe('PlayerScreen asking how it went (014)', () => {
     expect(screen.getByRole('dialog', { name: 'How was Glute bridge?' })).toBeInTheDocument()
   })
 
-  it('asks after every exercise when the profile says so, without reading the history', async () => {
+  it('asks after every exercise when the profile says so, even for one done before', async () => {
     sessions.doneExercises.mockResolvedValue(['glute-bridge'])
     const user = userEvent.setup()
     renderPlayer('single:glute-bridge', undefined, noSound, 'all')
+    await act(async () => {}) // the history arrives (016 reads it for How to)
     await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(screen.getByRole('dialog', { name: 'How was Glute bridge?' })).toBeInTheDocument()
-    expect(sessions.doneExercises).not.toHaveBeenCalled()
   })
 
   it('asks while the history has not arrived, or could not be read', async () => {
@@ -274,9 +274,15 @@ describe('PlayerScreen asking how it went (014)', () => {
 })
 
 describe('PlayerScreen How to (014)', () => {
+  // Exercises the person has done before: How to starts closed (016 opens it for new ones).
+  beforeEach(() => {
+    sessions.doneExercises.mockResolvedValue(allExercises.map((e) => e.id))
+  })
+
   it('hides the cues and the range until How to is opened, and closes them again', async () => {
     const user = userEvent.setup()
     renderPlayer('single:glute-bridge')
+    await act(async () => {}) // the history arrives
     const cue = getExercise('glute-bridge')!.standard.cues[0]
     expect(screen.queryByText(cue)).not.toBeInTheDocument()
     expect(screen.queryByText(/recommended/)).not.toBeInTheDocument()
@@ -293,6 +299,7 @@ describe('PlayerScreen How to (014)', () => {
   it('starts the next exercise closed, and also when going back', async () => {
     const user = userEvent.setup()
     renderPlayer('sample')
+    await act(async () => {}) // the history arrives
     await user.click(screen.getByRole('button', { name: 'How to' }))
     expect(screen.getByRole('button', { name: 'How to' })).toHaveAttribute('aria-expanded', 'true')
     await user.click(screen.getByRole('button', { name: 'Skip exercise' }))
@@ -300,6 +307,45 @@ describe('PlayerScreen How to (014)', () => {
     await user.click(screen.getByRole('button', { name: 'How to' }))
     await user.click(screen.getByRole('button', { name: 'Previous exercise' }))
     expect(screen.getByRole('button', { name: 'How to' })).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+describe('PlayerScreen Take care (016)', () => {
+  const note = (id: string) => {
+    const e = getExercise(id)!
+    return cautionOf(e, e.standard)
+  }
+
+  it('opens How to with the Take care note for an exercise never done before', async () => {
+    sessions.doneExercises.mockResolvedValue([])
+    renderPlayer('single:glute-bridge')
+    await act(async () => {}) // the history arrives
+    expect(screen.getByRole('button', { name: 'How to' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText(note('glute-bridge'))).toBeInTheDocument()
+  })
+
+  it('keeps How to closed for an exercise done before; the note is inside it', async () => {
+    sessions.doneExercises.mockResolvedValue(['glute-bridge'])
+    const user = userEvent.setup()
+    renderPlayer('single:glute-bridge')
+    await act(async () => {})
+    expect(screen.queryByText(note('glute-bridge'))).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'How to' }))
+    expect(screen.getByText(note('glute-bridge'))).toBeInTheDocument()
+  })
+
+  it('stays closed while the history is unknown or cannot be read', async () => {
+    sessions.doneExercises.mockRejectedValueOnce(new Error('offline'))
+    renderPlayer('single:glute-bridge')
+    await act(async () => {})
+    expect(screen.getByRole('button', { name: 'How to' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('opens for a new exercise even when ratings are asked after every exercise', async () => {
+    sessions.doneExercises.mockResolvedValue([])
+    renderPlayer('single:glute-bridge', undefined, undefined, 'all')
+    await act(async () => {})
+    expect(screen.getByRole('button', { name: 'How to' })).toHaveAttribute('aria-expanded', 'true')
   })
 })
 

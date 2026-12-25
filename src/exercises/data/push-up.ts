@@ -72,6 +72,8 @@ export const pushUp: Exercise = {
   intensity: 'moderate',
   tags: ['boneLoading'],
   batch: 8,
+  caution:
+    'Use the easier version, or the wall push-up, if your wrists or shoulders hurt. Keep your body in one line.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [4, 10], sets: 2, perSide: false },
     steps,

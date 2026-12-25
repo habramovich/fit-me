@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { transitionArrows } from '../figure/geometry'
 import {
   allExercises,
+  cautionOf,
   estimateSeconds,
   formatDose,
   formatRange,
@@ -47,6 +48,18 @@ function checkFigure(f: FigureSpec, repeated: boolean) {
     expect(f.breath, 'repeated side-view movements say when to breathe in and out').toBeDefined()
   }
   expect(f.alt.length).toBeGreaterThan(20)
+}
+
+/** Safety wording belongs in the Take care note, not in steps or cues (016 FR-003). */
+const SAFETY_WORDS = /\b(pain|painful|pinch|pinches|stop if)\b/i
+
+/** A Take care note: 1–2 sentences, 20–180 characters (016). */
+function checkCaution(text: string, where: string) {
+  expect(text.length, where).toBeGreaterThanOrEqual(20)
+  expect(text.length, where).toBeLessThanOrEqual(180)
+  const sentences = text.match(/[.!?](\s|$)/g) ?? []
+  expect(sentences.length, `${where}: one or two sentences`).toBeGreaterThanOrEqual(1)
+  expect(sentences.length, `${where}: one or two sentences`).toBeLessThanOrEqual(2)
 }
 
 function checkVersion(v: Version) {
@@ -131,6 +144,14 @@ describe('exercise library', () => {
       }
     })
 
+    it('says when to take care, and keeps safety words out of steps and cues (016)', () => {
+      checkCaution(e.caution, e.id)
+      for (const v of [e.standard, e.easier, e.harder].filter(Boolean) as Version[]) {
+        if (v.caution !== undefined) checkCaution(v.caution, `${e.id} version`)
+        for (const line of [...v.steps, ...v.cues]) expect(line, e.id).not.toMatch(SAFETY_WORDS)
+      }
+    })
+
     it('has a low-impact version if cardio (FR-002b)', () => {
       if (e.technique !== 'cardio') return
       const versions = [e.standard, e.easier, e.harder].filter(Boolean) as Version[]
@@ -169,6 +190,25 @@ describe('helpers', () => {
     expect(searchExercises('zzz')).toHaveLength(0)
   })
 
+  it('searches by equipment, in any version (016)', () => {
+    const found = searchExercises('kettlebell').map((e) => e.id)
+    expect(found).toContain('goblet-squat')
+    const needsBell = allExercises.filter((e) =>
+      [e.standard, e.easier, e.harder].some(
+        (v) => v && (v.equipment ?? e.equipment).includes('kettlebell'),
+      ),
+    )
+    expect(found.sort()).toEqual(needsBell.map((e) => e.id).sort())
+  })
+
+  it('gives a version its own Take care note when it has one, else the exercise’s (016)', () => {
+    const e = getExercise('glute-bridge') as Exercise
+    expect(cautionOf(e, e.standard)).toBe(e.caution)
+    expect(cautionOf(e, { ...e.standard, caution: 'Only this version.' })).toBe(
+      'Only this version.',
+    )
+  })
+
   it('formats doses and ranges', () => {
     expect(formatDose({ kind: 'reps', reps: 8, range: [6, 10], sets: 2, perSide: true })).toBe(
       '2 × 8 per side',
@@ -192,8 +232,8 @@ describe('helpers', () => {
 })
 
 describe('batch 8 (012)', () => {
-  it('brings the library to 87 exercises, twelve of them new', () => {
-    expect(allExercises).toHaveLength(87)
+  it('brought the library to 87 exercises, twelve of them new', () => {
+    expect(allExercises.filter((e) => e.batch <= 8)).toHaveLength(87)
     expect(
       allExercises
         .filter((e) => e.batch === 8)
@@ -223,6 +263,24 @@ describe('batch 8 (012)', () => {
   })
 })
 
+describe('batch 9 (016)', () => {
+  it('brings the library to 97 exercises, ten of them new', () => {
+    expect(allExercises).toHaveLength(97)
+    expect(allExercises.slice(87).every((e) => e.batch === 9)).toBe(true)
+    expect(allExercises.filter((e) => e.batch === 9)).toHaveLength(10)
+  })
+
+  it('makes only the single-leg deadlift, windmill and half get-up intermediate', () => {
+    const above = allExercises.filter((e) => e.batch === 9 && e.level !== 'beginner')
+    expect(above.map((e) => e.id).sort()).toEqual([
+      'half-get-up',
+      'kettlebell-windmill',
+      'single-leg-deadlift',
+    ])
+    expect(above.every((e) => e.level === 'intermediate')).toBe(true)
+  })
+})
+
 describe('kettlebell exercises (012)', () => {
   const versions = (e: Exercise) => [e.standard, e.easier, e.harder].filter(Boolean) as Version[]
   const needsBell = (e: Exercise, v: Version) => (v.equipment ?? e.equipment).includes('kettlebell')
@@ -230,15 +288,34 @@ describe('kettlebell exercises (012)', () => {
   it('needs a kettlebell in every version of a kettlebell exercise', () => {
     const bell = allExercises.filter((e) => versions(e).some((v) => needsBell(e, v)))
     expect(bell.map((e) => e.id).sort()).toEqual([
+      'around-the-world',
+      'floor-press',
+      'goblet-reverse-lunge',
       'goblet-squat',
+      'half-get-up',
+      'half-kneeling-press',
       'kettlebell-curl',
       'kettlebell-deadlift',
       'kettlebell-halo',
       'kettlebell-press',
+      'kettlebell-pullover',
       'kettlebell-row',
       'kettlebell-swing',
+      'kettlebell-windmill',
+      'kickstand-deadlift',
+      'single-leg-deadlift',
+      'suitcase-carry',
     ])
     for (const e of bell) for (const v of versions(e)) expect(needsBell(e, v), e.id).toBe(true)
+  })
+
+  it('passes the bell with one hand per key pose (016)', () => {
+    for (const e of allExercises) {
+      for (const v of versions(e)) {
+        const at = v.figure.props?.bell?.at
+        if (at) expect(at, e.id).toHaveLength(v.figure.keyframes.length)
+      }
+    }
   })
 
   it('draws the bell in every version of a kettlebell exercise', () => {
@@ -272,6 +349,7 @@ describe('Stretching and Mobility (011 US4)', () => {
   it('keeps the moving exercises in Mobility', () => {
     expect(ids('mobility')).toEqual([
       'ankle-circles',
+      'around-the-world',
       'chest-opener',
       'chin-tucks',
       'hip-circles',

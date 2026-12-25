@@ -4,6 +4,7 @@ import {
   arrowPaths,
   BELL_REACH,
   bellAt,
+  bellAtPhase,
   breathFor,
   face,
   facingFor,
@@ -330,5 +331,51 @@ describe('bellAt (012)', () => {
     const same: Pose = { ...A, N: { ...A.N, el: [10, 120], wr: [10, 120] } }
     const { body } = bellAt(same, { hand: 'N', hang: 'arm' })
     expect(Number.isFinite(body[0]) && Number.isFinite(body[1])).toBe(true)
+  })
+})
+
+describe('bellAtPhase (016)', () => {
+  const two = (bell: NonNullable<NonNullable<FigureSpec['props']>['bell']>): FigureSpec => ({
+    view: 'front',
+    props: { bell },
+    keyframes: [A, A],
+    arrows: [[], []],
+    labels: ['a', 'b'],
+    alt: 'test figure for the bell',
+  })
+
+  it('has no bell when the figure has none', () => {
+    expect(bellAtPhase({ ...two({ hand: 'N', hang: 'down' }), props: {} }, A, 0, 0)).toBeNull()
+  })
+
+  it('matches bellAt without `at`, behind only for the far hand in side view', () => {
+    const near = bellAtPhase(two({ hand: 'N', hang: 'down' }), A, 0, 0.3)!
+    expect(near.handle).toEqual([10, 120])
+    expect(near.behind).toBe(false)
+    const far = two({ hand: 'F', hang: 'down' })
+    expect(bellAtPhase({ ...far, view: 'side' }, A, 0, 0)!.behind).toBe(true)
+    expect(bellAtPhase(far, A, 0, 0)!.behind).toBe(false)
+  })
+
+  it('moves the bell from one hand to the other between key poses', () => {
+    const spec = two({ hand: 'N', hang: 'down', at: ['N', 'F'] })
+    expect(bellAtPhase(spec, A, 0, 0)!.handle).toEqual([10, 120])
+    expect(bellAtPhase(spec, A, 0, 0.5)!.handle).toEqual([15, 120])
+    expect(bellAtPhase(spec, A, 0, 1)!.handle).toEqual([20, 120])
+    // The way back: from F to N.
+    expect(bellAtPhase(spec, A, 1, 0)!.handle).toEqual([20, 120])
+  })
+
+  it('keeps the figure’s left hand (F) in front in front view, behind in side view', () => {
+    const front = two({ hand: 'N', hang: 'down', at: ['N', 'F'] })
+    expect(bellAtPhase(front, A, 0, 1)!.behind).toBe(false)
+    expect(bellAtPhase({ ...front, view: 'side' }, A, 0, 1)!.behind).toBe(true)
+  })
+
+  it('goes behind the body for `back`, switching halfway', () => {
+    const spec = two({ hand: 'N', hang: 'down', at: ['both', 'back'] })
+    expect(bellAtPhase(spec, A, 0, 0.4)!.behind).toBe(false)
+    expect(bellAtPhase(spec, A, 0, 0.6)!.behind).toBe(true)
+    expect(bellAtPhase(spec, A, 0, 0.6)!.handle).toEqual([15, 120])
   })
 })

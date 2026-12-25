@@ -394,6 +394,32 @@
   margin-top: 2px;
 }
 
+/* Take care (016): when to skip or stop. Warm, not an alarm: the player and exercise page. */
+.take-care {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  background: var(--warm-soft);
+  color: var(--text);
+}
+
+.take-care p {
+  margin: 0;
+}
+
+.take-care svg {
+  flex: none;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--warm);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .facts {
   margin: 0;
   display: grid;

@@ -55,6 +55,8 @@ export const warriorTwo: Exercise = {
   intensity: 'moderate',
   tags: ['balance', 'boneLoading'],
   batch: 4,
+  caution:
+    'Keep the front knee over the ankle, not past the toes. Shorten your stance if your knee or hip aches.',
   standard: {
     dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: true },
     steps,

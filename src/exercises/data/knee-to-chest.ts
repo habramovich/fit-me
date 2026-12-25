@@ -75,6 +75,8 @@ export const kneeToChest: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution:
+    'Hold behind the thigh rather than on the knee if your knee complains. Keep your head and shoulders down.',
   standard: {
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps,

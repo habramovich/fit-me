@@ -66,6 +66,7 @@ export const upperBackHug: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution: 'Hug gently and keep your neck relaxed. Let go if your shoulders complain.',
   standard: {
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: false },
     steps,

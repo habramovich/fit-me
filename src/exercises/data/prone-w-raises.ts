@@ -47,6 +47,8 @@ export const proneWRaises: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 4,
+  caution:
+    'Keep your neck long and look at the mat. Lift only a little if your lower back or shoulders complain.',
   standard: {
     dose: { kind: 'reps', reps: 10, range: [8, 12], sets: 2, perSide: false },
     steps,

@@ -42,7 +42,7 @@ const steps = [
   'Stand tall with fingertips resting on your shoulders.',
   'Draw big circles with your elbows: forward, up, back and down.',
   'Do all reps forward, then the same number backward.',
-  'Keep the circles pain-free; make them smaller if anything pinches.',
+  'Keep the circles smooth; make them smaller if your shoulders feel tight.',
 ]
 
 export const shoulderRotations: Exercise = {
@@ -58,6 +58,8 @@ export const shoulderRotations: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 1,
+  caution:
+    'Make the circles smaller if anything pinches in your shoulders. Stay below shoulder height if lifting your arms hurts.',
   standard: {
     dose: {
       kind: 'reps',
@@ -83,7 +85,7 @@ export const shoulderRotations: Exercise = {
       repsNote: 'forward, then backward',
     },
     steps: [steps[0], 'Make small circles, staying well below shoulder height.', steps[2]],
-    cues: ['Small circles', 'Stay below shoulder height', 'Pain-free range only'],
+    cues: ['Small circles', 'Stay below shoulder height', 'Easy range'],
     breathing: 'Breathe in as the elbows rise, out as they come down.',
     figure,
     secondsPerRep: 3,

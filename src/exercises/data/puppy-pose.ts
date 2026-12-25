@@ -46,6 +46,7 @@ export const puppyPose: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 4,
+  caution: 'Pad under your knees. Ease out of it if your shoulders pinch or your knees complain.',
   standard: {
     dose: { kind: 'time', seconds: 30, range: [20, 60], perSide: false },
     steps,

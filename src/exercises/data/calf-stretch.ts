@@ -47,6 +47,7 @@ export const calfStretch: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution: 'Keep the back heel down and lean gently. Skip it if your Achilles tendon hurts.',
   standard: {
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps,

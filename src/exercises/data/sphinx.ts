@@ -47,6 +47,8 @@ export const sphinxPose: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 4,
+  caution:
+    'Keep the back bend gentle. Move your elbows forward or lie flat if your lower back pinches.',
   standard: {
     dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: false },
     steps,

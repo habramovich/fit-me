@@ -65,6 +65,8 @@ export const spreadingTheWings: Exercise = {
   intensity: 'gentle',
   tags: ['breathing', 'balance'],
   batch: 5,
+  caution:
+    'Rise onto your toes only if you feel steady, with a chair nearby. Open your arms only as far as is easy.',
   standard: {
     dose: { kind: 'reps', reps: 5, range: [4, 8], sets: 1, perSide: true },
     steps,

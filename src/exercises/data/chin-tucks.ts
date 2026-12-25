@@ -36,6 +36,7 @@ export const chinTucks: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 2,
+  caution: 'Move gently and keep your eyes level. Stop if you feel dizzy or tingling in your arms.',
   standard: {
     dose: { kind: 'reps', reps: 8, range: [6, 10], sets: 1, perSide: false },
     steps,

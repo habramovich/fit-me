@@ -66,6 +66,7 @@ export const spinningWheels: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 5,
+  caution: 'Keep the circles small if your shoulders or back complain, and your knees soft.',
   standard: {
     dose: {
       kind: 'reps',

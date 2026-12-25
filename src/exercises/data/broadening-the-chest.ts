@@ -72,6 +72,8 @@ export const broadeningTheChest: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 5,
+  caution:
+    'Open your arms only as far as is easy for your shoulders, and breathe calmly. Lower your arms if they tire.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [4, 8], sets: 1, perSide: false },
     steps,

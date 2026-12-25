@@ -56,6 +56,8 @@ export const forwardFold: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution:
+    'Bend your knees as much as you need and roll up slowly. Come up gently if you feel light-headed.',
   standard: {
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: false },
     steps,

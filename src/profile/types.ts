@@ -151,4 +151,6 @@ export const EQUIPMENT_LABEL: Record<HomeEquipment, string> = {
   wall: 'Free wall space',
   band: 'Resistance band',
   kettlebell: 'Kettlebell',
+  strap: 'Yoga strap',
+  block: 'Yoga blocks',
 }

@@ -66,6 +66,8 @@ export const sidePlank: Exercise = {
   intensity: 'moderate',
   tags: ['balance'],
   batch: 8,
+  caution:
+    'Keep your elbow under your shoulder. Use the easier version from the knees if your shoulder complains.',
   standard: {
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps,

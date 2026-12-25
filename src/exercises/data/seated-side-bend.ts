@@ -45,6 +45,8 @@ export const seatedSideBend: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 2,
+  caution:
+    'Use a sturdy chair and lean only as far as feels easy. Stay more upright if your back or shoulder complains.',
   standard: {
     dose: { kind: 'reps', reps: 5, range: [4, 8], sets: 1, perSide: true },
     steps,

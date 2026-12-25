@@ -87,6 +87,7 @@ export const ankleCircles: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution: 'Hold a wall or chair. Make the circles small if your ankle is stiff.',
   standard: {
     dose: {
       kind: 'reps',

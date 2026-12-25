@@ -61,6 +61,8 @@ export const birdDog: Exercise = {
   intensity: 'moderate',
   tags: ['balance'],
   batch: 1,
+  caution:
+    'Pad under your knees and keep your back flat, not sagging. Lift only the arm or only the leg if your wrists or knees hurt.',
   standard: {
     dose: { kind: 'reps', reps: 8, range: [6, 10], sets: 2, perSide: true },
     steps,

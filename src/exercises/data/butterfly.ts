@@ -45,6 +45,8 @@ export const butterfly: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution:
+    'Let your knees fall only as far as is easy; put cushions under them if your hips or knees pull.',
   standard: {
     dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: false },
     steps,

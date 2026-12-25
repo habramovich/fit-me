@@ -46,6 +46,8 @@ export const seatedSpinalTwist: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution:
+    'Turn gently, never forcing with your hands. Sit tall, and turn less if your back pinches.',
   standard: {
     dose: { kind: 'time', seconds: 15, range: [10, 30], perSide: true },
     steps,

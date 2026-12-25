@@ -51,6 +51,8 @@ export const wallPushUp: Exercise = {
   intensity: 'moderate',
   tags: ['boneLoading'],
   batch: 2,
+  caution:
+    'Stand closer to the wall if your wrists or shoulders complain. Keep your body in one line.',
   standard: {
     dose: { kind: 'reps', reps: 10, range: [8, 15], sets: 2, perSide: false },
     steps,

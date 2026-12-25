@@ -49,6 +49,8 @@ export const sitToStand: Exercise = {
   intensity: 'moderate',
   tags: ['boneLoading'],
   batch: 2,
+  caution:
+    'Use a sturdy chair against a wall. Push with your hands if your knees ache, and stand up slowly if you feel light-headed.',
   standard: {
     dose: { kind: 'reps', reps: 10, range: [8, 12], sets: 2, perSide: false },
     steps,

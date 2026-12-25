@@ -81,6 +81,8 @@ export const dancingWithRainbows: Exercise = {
   intensity: 'gentle',
   tags: ['breathing', 'balance'],
   batch: 5,
+  caution:
+    'Bend sideways only a little at first and keep your knees soft. Use the seated version if you feel unsteady.',
   standard: {
     dose: { kind: 'reps', reps: 4, range: [3, 6], sets: 1, perSide: true },
     steps,

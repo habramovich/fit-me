@@ -46,6 +46,7 @@ export const pelvicTilts: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 1,
+  caution: 'Keep the tilts small and slow; make them smaller still if your lower back aches.',
   standard: {
     dose: { kind: 'reps', reps: 10, range: [8, 15], sets: 1, perSide: false },
     steps,

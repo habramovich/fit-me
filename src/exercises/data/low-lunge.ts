@@ -66,6 +66,8 @@ export const lowLunge: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 2,
+  caution:
+    'Pad under the back knee. Ease your hips forward only a little if your knee or lower back complains.',
   standard: {
     dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: true },
     steps,

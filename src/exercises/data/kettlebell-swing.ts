@@ -57,6 +57,23 @@ const steps = [
   'Never lift with your back or arms; the hips do the work.',
 ]
 
+// Harder (016): the one-arm swing; the free arm hangs by the side.
+const oneArmBell = { hand: 'N', hang: 'down' } as const
+const oneArmHike: Pose = {
+  ...hike,
+  F: limbs([86, 90], [90, 114], [120, 124], [109, 150], [97, 151]),
+}
+const oneArmTop: Pose = {
+  ...top,
+  F: limbs([104, 75], [106, 99], [106, 126], [105, 150], [93, 151]),
+}
+const oneArmFigure: FigureSpec = {
+  ...figure,
+  props: { bell: oneArmBell },
+  keyframes: [oneArmHike, oneArmTop],
+  alt: 'Hinged at the hips with a kettlebell held in one hand between the legs, seen from the side; breathing out, the hips snap forward and the bell swings up to chest height; breathing in, it falls back between the legs as the hips hinge back.',
+}
+
 export const kettlebellSwing: Exercise = {
   id: 'kettlebell-swing',
   name: 'Kettlebell swing',
@@ -70,6 +87,8 @@ export const kettlebellSwing: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 8,
+  caution:
+    'Learn the deadlift first. Stop if your lower back, not your hips, does the work; swing lower or use the easier version.',
   pace: 'flowing',
   standard: {
     dose: { kind: 'reps', reps: 10, range: [8, 15], sets: 2, perSide: false },
@@ -90,6 +109,19 @@ export const kettlebellSwing: Exercise = {
     cues: ['Small hikes', 'Hips do the work', 'Flat back'],
     breathing: 'Breathe out as you rise, in as the bell falls.',
     figure: easierFigure,
+    secondsPerRep: 3,
+  },
+  harder: {
+    dose: { kind: 'reps', reps: 8, range: [6, 10], sets: 2, perSide: true },
+    steps: [
+      'Stand with your feet a little wider than your hips, the kettlebell on the floor a step in front of you. Hinge and take the handle with one hand.',
+      'Hike the bell back between your legs, then breathe out and snap your hips forward; the bell swings up to chest height.',
+      'Breathe in and let it fall back as you hinge. Keep your shoulders level and don’t let the bell twist you.',
+      'Finish your reps, then switch hands.',
+    ],
+    cues: ['Hips snap', 'Shoulders level', 'Arm loose'],
+    breathing: 'Breathe out as you swing up, in as the bell falls.',
+    figure: oneArmFigure,
     secondsPerRep: 3,
   },
 }

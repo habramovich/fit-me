@@ -60,6 +60,8 @@ export const deadBug: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 1,
+  caution:
+    'Keep your lower back resting on the mat; if it arches, reach less far. Use the easier version if your back aches.',
   standard: {
     dose: { kind: 'reps', reps: 8, range: [6, 10], sets: 2, perSide: true },
     steps,

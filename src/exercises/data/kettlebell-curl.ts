@@ -33,6 +33,27 @@ const steps = [
   'Breathe in and lower the bell slowly until your arms are straight.',
 ]
 
+// Harder (016): the hammer curl, one hand on the handle, the other arm by the side.
+const hammerBell = { hand: 'N', hang: 'down' } as const
+const hammerDown: Pose = {
+  ...down,
+  N: limbs([100, 76], [99, 100], [102, 126], [100, 150], [88, 151]),
+  F: limbs([104, 75], [103, 99], [106, 126], [105, 150], [93, 151]),
+}
+const hammerUp: Pose = {
+  ...hammerDown,
+  N: limbs([100, 76], [88, 56], [102, 126], [100, 150], [88, 151]),
+}
+const hammerFigure: FigureSpec = {
+  view: 'side',
+  props: { bell: hammerBell },
+  keyframes: [hammerDown, hammerUp],
+  arrows: [[{ p: [76, 104], q: [74, 62], bend: -12 }]],
+  labels: ['Curl the bell up to your shoulder', 'Lower it slowly'],
+  breath: ['out', 'in'],
+  alt: 'Standing with a kettlebell hanging by the handle in one hand, seen from the side; breathing out, the elbow bends and the bell curls up toward the shoulder; breathing in, it lowers slowly.',
+}
+
 export const kettlebellCurl: Exercise = {
   id: 'kettlebell-curl',
   name: 'Kettlebell curl',
@@ -46,6 +67,8 @@ export const kettlebellCurl: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 8,
+  caution:
+    'Keep your elbows by your sides and your back still; don’t swing the bell. Use a lighter bell if your elbows ache.',
   standard: {
     dose: { kind: 'reps', reps: 10, range: [8, 12], sets: 2, perSide: false },
     steps,
@@ -64,6 +87,19 @@ export const kettlebellCurl: Exercise = {
     cues: ['Lighter bell', 'Elbows by your sides', 'Lower slowly'],
     breathing: 'Breathe out as you curl, in as you lower.',
     figure,
+    secondsPerRep: 4,
+  },
+  harder: {
+    dose: { kind: 'reps', reps: 8, range: [6, 10], sets: 2, perSide: true },
+    steps: [
+      'Stand tall holding the kettlebell by the handle in one hand, thumb forward, arm straight.',
+      'Breathe out and bend your elbow to curl the bell up toward your shoulder, elbow close to your side.',
+      'Breathe in and lower it slowly until your arm is straight.',
+      'Finish your reps, then switch hands.',
+    ],
+    cues: ['Elbow by your side', 'No swinging', 'Lower slowly'],
+    breathing: 'Breathe out as you curl, in as you lower.',
+    figure: hammerFigure,
     secondsPerRep: 4,
   },
 }

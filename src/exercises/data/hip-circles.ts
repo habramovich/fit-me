@@ -55,6 +55,8 @@ export const hipCircles: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 1,
+  caution:
+    'Keep the circles small if your hips or lower back feel stiff. Hold a chair or wall if you feel unsteady.',
   standard: {
     dose: {
       kind: 'reps',

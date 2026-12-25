@@ -61,6 +61,8 @@ export const crossBodyKneeLifts: Exercise = {
   intensity: 'moderate',
   tags: ['balance'],
   batch: 3,
+  caution:
+    'Lift the knee only as high as is easy and twist gently. Hold a chair if you feel unsteady.',
   standard: {
     dose: { kind: 'time', seconds: 45, range: [30, 60], perSide: false },
     steps,

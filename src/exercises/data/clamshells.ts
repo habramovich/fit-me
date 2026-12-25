@@ -43,6 +43,7 @@ export const clamshells: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 4,
+  caution: 'Keep the movement small and your hips still. Skip it if the side of your hip hurts.',
   standard: {
     dose: { kind: 'reps', reps: 12, range: [10, 15], sets: 2, perSide: true },
     steps,

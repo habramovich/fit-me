@@ -82,6 +82,26 @@ const steps = [
   'Keep your ribs down and your hips still. Circle the same number of times in each direction.',
 ]
 
+// Harder (016): the halo half-kneeling, one knee on the mat and the other foot forward. The whole
+// figure sits lower; the arms move as in the standing halo.
+const KNEEL_DROP = 28
+const kneel = (p: Pose): Pose => {
+  const down = (q: [number, number]): [number, number] => [q[0], q[1] + KNEEL_DROP]
+  return {
+    head: down(p.head),
+    sh: down(p.sh),
+    hip: down(p.hip),
+    N: limbs(down(p.N.el), down(p.N.wr), [118, 150], [120, 151], [122, 151]),
+    F: limbs(down(p.F.el), down(p.F.wr), [138, 126], [140, 150], [150, 151]),
+  }
+}
+const kneelingFigure: FigureSpec = {
+  ...figure,
+  ring: { center: [125, 34 + KNEEL_DROP], rx: 36, ry: 10, start: Math.PI / 2, dir: -1 },
+  keyframes: figure.keyframes.map(kneel),
+  alt: 'Kneeling on one knee with the other foot forward, holding a kettlebell upside down by the horns at the chest, seen from the front; the bell circles slowly around the head: to the right, behind the head, to the left, and back in front of the chin.',
+}
+
 export const kettlebellHalo: Exercise = {
   id: 'kettlebell-halo',
   name: 'Kettlebell halo',
@@ -95,6 +115,8 @@ export const kettlebellHalo: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 8,
+  caution:
+    'Use a light bell and move it slowly round your head. Keep the circle smaller if your shoulders complain.',
   standard: {
     dose: {
       kind: 'reps',
@@ -127,6 +149,27 @@ export const kettlebellHalo: Exercise = {
     cues: ['Small circles', 'Light bell', 'Ribs down'],
     breathing: 'Breathe steadily throughout.',
     figure: smallFigure,
+    secondsPerRep: 6,
+  },
+  harder: {
+    dose: {
+      kind: 'reps',
+      reps: 6,
+      range: [4, 10],
+      sets: 1,
+      perSide: false,
+      repsNote: 'each direction',
+    },
+    equipment: ['kettlebell', 'mat'],
+    position: 'kneeling',
+    steps: [
+      'Kneel on one knee on the mat, the other foot flat in front. Hold the kettlebell upside down by the horns, close to your chest.',
+      steps[1],
+      'Squeeze the glute of the kneeling leg and keep your ribs down. Circle the same number of times in each direction.',
+    ],
+    cues: ['Kneeling tall', 'Ribs down', 'Elbows close'],
+    breathing: 'Breathe steadily as the bell circles.',
+    figure: kneelingFigure,
     secondsPerRep: 6,
   },
 }

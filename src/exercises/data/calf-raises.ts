@@ -43,6 +43,7 @@ export const calfRaises: Exercise = {
   intensity: 'gentle',
   tags: ['boneLoading', 'balance'],
   batch: 2,
+  caution: 'Keep a hand on the wall for balance. Skip it if your ankles or Achilles tendons hurt.',
   standard: {
     dose: { kind: 'reps', reps: 12, range: [10, 15], sets: 2, perSide: false },
     steps,

@@ -78,6 +78,8 @@ export const twistAndSwingArms: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 5,
+  caution:
+    'Swing gently and keep your knees soft. Lift your arms less high if your shoulders complain.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [4, 8], sets: 1, perSide: true },
     steps,

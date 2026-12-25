@@ -69,6 +69,8 @@ export const catCow: Exercise = {
   intensity: 'gentle',
   tags: ['breathing'],
   batch: 1,
+  caution:
+    'Pad under your knees and move only as far as feels easy. Use the seated version if kneeling hurts your knees or wrists.',
   standard: {
     dose: { kind: 'reps', reps: 8, range: [6, 10], sets: 1, perSide: false },
     steps,

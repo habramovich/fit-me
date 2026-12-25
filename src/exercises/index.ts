@@ -91,6 +91,17 @@ import { kettlebellHalo } from './data/kettlebell-halo'
 import { kettlebellPress } from './data/kettlebell-press'
 import { kettlebellCurl } from './data/kettlebell-curl'
 import { kettlebellSwing } from './data/kettlebell-swing'
+// Batch 9 (016): single-bell kettlebell
+import { suitcaseCarry } from './data/suitcase-carry'
+import { kickstandDeadlift } from './data/kickstand-deadlift'
+import { singleLegDeadlift } from './data/single-leg-deadlift'
+import { halfKneelingPress } from './data/half-kneeling-press'
+import { floorPress } from './data/floor-press'
+import { gobletReverseLunge } from './data/goblet-reverse-lunge'
+import { kettlebellPullover } from './data/kettlebell-pullover'
+import { aroundTheWorld } from './data/around-the-world'
+import { kettlebellWindmill } from './data/kettlebell-windmill'
+import { halfGetUp } from './data/half-get-up'
 import {
   BODY_AREA_LABEL,
   TECHNIQUE_LABEL,
@@ -192,6 +203,17 @@ export const allExercises: readonly Exercise[] = [
   kettlebellPress,
   kettlebellCurl,
   kettlebellSwing,
+  // Batch 9 (016): single-bell kettlebell, appended so existing plans keep their seeded variety
+  suitcaseCarry,
+  kickstandDeadlift,
+  singleLegDeadlift,
+  halfKneelingPress,
+  floorPress,
+  gobletReverseLunge,
+  kettlebellPullover,
+  aroundTheWorld,
+  kettlebellWindmill,
+  halfGetUp,
 ]
 
 const byId = new Map(allExercises.map((e) => [e.id, e]))
@@ -211,11 +233,18 @@ export const EXERCISE_EQUIPMENT_LABEL: Record<Equipment, string> = {
   wall: 'Wall',
   band: 'Resistance band',
   kettlebell: 'Kettlebell',
+  strap: 'Yoga strap',
+  block: 'Yoga blocks',
 }
 
 /** What a version needs: its own list when it has one, else the exercise's (014). */
 export function equipmentOf(exercise: Exercise, version: Version): Equipment[] {
   return version.equipment ?? exercise.equipment
+}
+
+/** The Take care note for a version: its own when it has one, else the exercise's (016). */
+export function cautionOf(exercise: Exercise, version: Version): string {
+  return version.caution ?? exercise.caution
 }
 
 /**
@@ -235,7 +264,19 @@ export function paceOf(e: Exercise, v: Version): Pace {
   return 'slow'
 }
 
-/** Matches name, technique or body areas worked, case-insensitively. Empty query matches all. */
+/** The labels of what an exercise and its versions need, for search (016); not "No equipment". */
+function equipmentLabels(e: Exercise): string[] {
+  const all = new Set<Equipment>()
+  for (const v of [e.standard, e.easier, e.harder]) {
+    if (v) for (const q of equipmentOf(e, v)) if (q !== 'none') all.add(q)
+  }
+  return [...all].map((q) => EXERCISE_EQUIPMENT_LABEL[q])
+}
+
+/**
+ * Matches name, technique, body areas worked or equipment (016), case-insensitively. Empty query
+ * matches all.
+ */
 export function searchExercises(
   query: string,
   list: readonly Exercise[] = allExercises,
@@ -247,6 +288,7 @@ export function searchExercises(
       e.name,
       TECHNIQUE_LABEL[e.technique],
       ...e.worksAreas.map((a) => BODY_AREA_LABEL[a]),
+      ...equipmentLabels(e),
     ]
       .join(' ')
       .toLowerCase()

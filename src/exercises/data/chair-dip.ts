@@ -53,7 +53,7 @@ const steps = [
   'Sit on the front edge of a sturdy chair, hands beside your hips, then slide your hips off the seat. Walk your feet out.',
   'Keep your back close to the chair and your shoulders down away from your ears.',
   'Breathe in and bend your elbows (no more than 90°) to lower your hips toward the floor.',
-  'Breathe out and press back up until your arms are straight. Stop if your shoulders pinch.',
+  'Breathe out and press back up until your arms are straight.',
 ]
 
 export const chairDip: Exercise = {
@@ -69,6 +69,8 @@ export const chairDip: Exercise = {
   intensity: 'moderate',
   tags: [],
   batch: 8,
+  caution:
+    'Use a sturdy chair that can’t slide. Stop if the front of your shoulders pinches; dip less deep.',
   standard: {
     dose: { kind: 'reps', reps: 6, range: [5, 10], sets: 2, perSide: false },
     steps,

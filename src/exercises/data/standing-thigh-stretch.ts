@@ -54,6 +54,8 @@ export const standingThighStretch: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution:
+    'Hold a wall or chair and keep your knees side by side. Use the easier version if your knee hurts when bent.',
   standard: {
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps,

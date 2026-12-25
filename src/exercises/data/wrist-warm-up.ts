@@ -58,7 +58,7 @@ const steps = [
   'Come onto your hands and knees, hands under your shoulders, palms flat and fingers spread.',
   'Breathe in and rock forward until your shoulders pass over your hands.',
   'Breathe out and rock back toward your heels, keeping your palms flat.',
-  'Move gently; stop where the stretch is comfortable, never painful.',
+  'Move gently; rock only as far as the stretch feels comfortable.',
 ]
 
 export const wristWarmUp: Exercise = {
@@ -74,10 +74,12 @@ export const wristWarmUp: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 8,
+  caution:
+    'Skip it if your wrists hurt with weight on them. Lean less, or do the easier version at a wall.',
   standard: {
     dose: { kind: 'reps', reps: 10, range: [8, 15], sets: 1, perSide: false },
     steps,
-    cues: ['Palms flat', 'Slow and gentle', 'Stay pain-free'],
+    cues: ['Palms flat', 'Slow and gentle', 'Easy pressure'],
     breathing: 'Breathe in as you rock forward, out as you rock back.',
     figure,
     secondsPerRep: 4,
@@ -89,7 +91,7 @@ export const wristWarmUp: Exercise = {
       'Breathe in and lean in toward the wall, keeping your palms flat.',
       'Breathe out and push back to straight arms.',
     ],
-    cues: ['Palms flat', 'Small lean', 'Stay pain-free'],
+    cues: ['Palms flat', 'Small lean', 'Easy pressure'],
     breathing: 'Breathe in as you lean in, out as you push back.',
     figure: wallFigure,
     secondsPerRep: 4,

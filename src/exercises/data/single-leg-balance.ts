@@ -55,6 +55,8 @@ export const singleLegBalance: Exercise = {
   intensity: 'gentle',
   tags: ['balance'],
   batch: 6,
+  caution:
+    'Stand near a wall or chair and touch it whenever you need. Skip it if your standing ankle hurts.',
   standard: {
     dose: { kind: 'time', seconds: 20, range: [10, 30], perSide: true },
     steps,

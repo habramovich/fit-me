@@ -66,6 +66,8 @@ export const standingSideStretch: Exercise = {
   intensity: 'gentle',
   tags: [],
   batch: 6,
+  caution:
+    'Lean only a little at first and keep your hips steady. Keep your arm lower if your shoulder complains.',
   standard: {
     dose: { kind: 'time', seconds: 15, range: [10, 30], perSide: true },
     steps,

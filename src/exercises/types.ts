@@ -57,7 +57,16 @@ export const BODY_AREA_LABEL: Record<BodyArea, string> = {
   heart: 'heart rate',
 }
 
-export type Equipment = 'none' | 'mat' | 'chair' | 'wall' | 'band' | 'kettlebell'
+export type Equipment =
+  | 'none'
+  | 'mat'
+  | 'chair'
+  | 'wall'
+  | 'band'
+  | 'kettlebell'
+  /** Yoga strap and yoga blocks (016). */
+  | 'strap'
+  | 'block'
 export type Position = 'standing' | 'seated' | 'kneeling' | 'lying'
 export type Intensity = 'gentle' | 'moderate' | 'vigorous'
 /** Extra traits the planner looks for. */
@@ -131,6 +140,9 @@ export interface Arrow {
 
 export type Breath = 'in' | 'out'
 
+/** Where a passed kettlebell is in a keyframe (016): a hand, both hands, or both behind the body. */
+export type BellHand = 'N' | 'F' | 'both' | 'back'
+
 /** Furniture drawn behind the figure. */
 export interface Props {
   /** Chair: front edge of the seat at [x, y]; seat runs to the right, backrest on the right. */
@@ -144,7 +156,15 @@ export interface Props {
    * hand holds it (`both` = at the midpoint of the wrists). `hang`: `down` = the body of the bell
    * hangs straight below the hand; `arm` = it continues along the forearm, elbow to wrist.
    */
-  bell?: { hand: 'N' | 'F' | 'both'; hang: 'down' | 'arm' }
+  bell?: {
+    hand: 'N' | 'F' | 'both'
+    hang: 'down' | 'arm'
+    /**
+     * One per keyframe, for a bell passed between the hands (016); overrides `hand`. `back` = both
+     * hands behind the body: the bell is drawn behind it.
+     */
+    at?: BellHand[]
+  }
 }
 
 /**
@@ -201,6 +221,8 @@ export interface Version {
   equipment?: Equipment[]
   /** Only when the default from technique and dose is wrong (see `paceOf`). */
   pace?: Pace
+  /** Replaces the exercise's Take care note for this version (016). */
+  caution?: string
 }
 
 export interface Exercise {
@@ -219,6 +241,11 @@ export interface Exercise {
   easier?: Version
   harder?: Version
   batch: number
+  /**
+   * Take care (016): when to skip or stop, one thing to watch, optionally how to make it easier.
+   * 1–2 sentences, 20–180 characters. See specs/016-kettlebell-cautions/contracts/take-care.md.
+   */
+  caution: string
   /** Only when the default from technique and dose is wrong (see `paceOf`). */
   pace?: Pace
 }
