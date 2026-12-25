@@ -1,6 +1,6 @@
 // Validates every exercise against specs/002-exercise-library-player/data-model.md.
 import { describe, expect, it } from 'vitest'
-import { transitionArrows } from '../figure/geometry'
+import { blockRect, transitionArrows } from '../figure/geometry'
 import {
   allExercises,
   cautionOf,
@@ -265,8 +265,8 @@ describe('batch 8 (012)', () => {
 
 describe('batch 9 (016)', () => {
   it('brings the library to 97 exercises, ten of them new', () => {
-    expect(allExercises).toHaveLength(97)
-    expect(allExercises.slice(87).every((e) => e.batch === 9)).toBe(true)
+    expect(allExercises.filter((e) => e.batch <= 9)).toHaveLength(97)
+    expect(allExercises.slice(87, 97).every((e) => e.batch === 9)).toBe(true)
     expect(allExercises.filter((e) => e.batch === 9)).toHaveLength(10)
   })
 
@@ -278,6 +278,54 @@ describe('batch 9 (016)', () => {
       'single-leg-deadlift',
     ])
     expect(above.every((e) => e.level === 'intermediate')).toBe(true)
+  })
+})
+
+describe('batch 10 (017)', () => {
+  it('brings the library to 109 exercises, twelve of them new and all yoga', () => {
+    expect(allExercises).toHaveLength(109)
+    const added = allExercises.slice(97, 109)
+    expect(added.every((e) => e.batch === 10 && e.technique === 'yoga')).toBe(true)
+    expect(allExercises.filter((e) => e.batch === 10)).toHaveLength(12)
+  })
+
+  it('makes only warrior three, half moon, dancer, camel and boat intermediate', () => {
+    const above = allExercises.filter((e) => e.batch === 10 && e.level !== 'beginner')
+    expect(above.map((e) => e.id).sort()).toEqual([
+      'boat-pose',
+      'camel-pose',
+      'dancer-pose',
+      'half-moon',
+      'warrior-three',
+    ])
+    expect(above.every((e) => e.level === 'intermediate')).toBe(true)
+  })
+})
+
+describe('yoga blocks and strap (017)', () => {
+  const versions = (e: Exercise) => [e.standard, e.easier, e.harder].filter(Boolean) as Version[]
+
+  it('draws blocks in exactly the versions that need them', () => {
+    for (const e of allExercises) {
+      for (const v of versions(e)) {
+        const needs = (v.equipment ?? e.equipment).includes('block')
+        const drawn = (v.figure.props?.blocks?.length ?? 0) > 0
+        expect(drawn, e.id).toBe(needs)
+      }
+    }
+  })
+
+  it('keeps every block inside the figure box and on or above the mat', () => {
+    for (const e of allExercises) {
+      for (const v of versions(e)) {
+        for (const block of v.figure.props?.blocks ?? []) {
+          const r = blockRect(block)
+          expect(r.x, e.id).toBeGreaterThanOrEqual(8)
+          expect(r.x + r.width, e.id).toBeLessThanOrEqual(242)
+          expect(r.y + r.height, e.id).toBeLessThanOrEqual(152)
+        }
+      }
+    }
   })
 })
 

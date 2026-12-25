@@ -7,6 +7,7 @@ import {
   WIDTH,
   arrowPaths,
   bellAtPhase,
+  blockRect,
   breathFor,
   collar,
   face,
@@ -225,6 +226,17 @@ export function Figure({
             />
           </g>
         )}
+        {spec.props?.blocks?.map((b, i) => (
+          <rect
+            key={i}
+            className="fm-block"
+            {...blockRect(b)}
+            rx="2"
+            fill={doodle ? 'var(--doodle-paper)' : 'var(--figure-block)'}
+            stroke={doodle ? 'var(--doodle-ink)' : 'none'}
+            strokeWidth={doodle ? 2 : 0}
+          />
+        ))}
         {ring && (
           <path
             d={ring.back}

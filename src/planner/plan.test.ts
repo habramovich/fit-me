@@ -795,6 +795,63 @@ describe('yoga strap and blocks (016 US4)', () => {
   })
 })
 
+describe('yoga batches (017)', () => {
+  const added = allExercises.filter((e) => e.batch >= 10)
+  const GEAR: Profile['equipment'] = ['mat', 'chair', 'wall', 'strap', 'block']
+  const gearSets = Array.from({ length: 2 ** GEAR.length }, (_, bits) =>
+    GEAR.filter((_, i) => bits & (1 << i)),
+  )
+  const LEVELS: Profile['level'][] = ['beginner', 'intermediate', 'advanced']
+  const RANK = { easier: 0, standard: 1, harder: 2 }
+  const who = (over: Partial<Profile>): Profile => ({
+    ...DEFAULT_PROFILE,
+    setupDone: true,
+    ...over,
+  })
+
+  it('never gives a harder version because gear is missing', () => {
+    for (const e of added)
+      for (const level of LEVELS)
+        for (const goEasyAreas of [[], e.loadsAreas]) {
+          const choose = (equipment: Profile['equipment']) =>
+            chooseVersion(e, who({ level, goEasyAreas, equipment }), ROUTINES.weekend)
+          const full = choose(GEAR)!
+          for (const gear of gearSets) {
+            const got = choose(gear)
+            if (got)
+              expect(RANK[got], `${e.id} ${level} ${gear.join()}`).toBeLessThanOrEqual(RANK[full])
+          }
+        }
+  })
+
+  it('gives a beginner the easier version of every intermediate one', () => {
+    const beginner = who({ level: 'beginner', equipment: GEAR })
+    for (const e of added.filter((x) => x.level === 'intermediate'))
+      expect(chooseVersion(e, beginner, ROUTINES.weekend), e.id).toBe('easier')
+  })
+
+  it('plans the new poses for a person who likes yoga', () => {
+    const profile = who({
+      equipment: GEAR,
+      techniques: { ...DEFAULT_PROFILE.techniques, yoga: 'lots' },
+    })
+    for (const routine of ['strength', 'weekend'] as const) {
+      const seen = new Set<string>()
+      for (let day = 0; day < 60; day++) {
+        const today = new Date(Date.UTC(2026, 10, 1 + day)).toISOString().slice(0, 10)
+        const r = makePlan(
+          input({ library: allExercises, profile, routine, minutes: 30, today, generation: day }),
+        )
+        for (const i of plan(r).items) seen.add(i.exerciseId)
+      }
+      expect(
+        added.filter((e) => seen.has(e.id)).map((e) => e.id),
+        routine,
+      ).not.toHaveLength(0)
+    }
+  })
+})
+
 describe('exercise level (012 US3)', () => {
   const strength = ROUTINES.strength
   const pushUp = getExercise('push-up')!

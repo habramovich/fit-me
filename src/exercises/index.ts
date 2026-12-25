@@ -102,6 +102,18 @@ import { kettlebellPullover } from './data/kettlebell-pullover'
 import { aroundTheWorld } from './data/around-the-world'
 import { kettlebellWindmill } from './data/kettlebell-windmill'
 import { halfGetUp } from './data/half-get-up'
+import { chairPose } from './data/chair-pose'
+import { crescentLunge } from './data/crescent-lunge'
+import { warriorThree } from './data/warrior-three'
+import { trianglePose } from './data/triangle-pose'
+import { goddessPose } from './data/goddess-pose'
+import { halfMoon } from './data/half-moon'
+import { dancerPose } from './data/dancer-pose'
+import { cobra } from './data/cobra'
+import { camelPose } from './data/camel-pose'
+import { dolphinPose } from './data/dolphin-pose'
+import { boatPose } from './data/boat-pose'
+import { halfSunSalutation } from './data/half-sun-salutation'
 import {
   BODY_AREA_LABEL,
   TECHNIQUE_LABEL,
@@ -214,6 +226,19 @@ export const allExercises: readonly Exercise[] = [
   aroundTheWorld,
   kettlebellWindmill,
   halfGetUp,
+  // Batch 10 (017): standing and strength yoga, appended so existing plans keep their seeded variety
+  chairPose,
+  crescentLunge,
+  warriorThree,
+  trianglePose,
+  goddessPose,
+  halfMoon,
+  dancerPose,
+  cobra,
+  camelPose,
+  dolphinPose,
+  boatPose,
+  halfSunSalutation,
 ]
 
 const byId = new Map(allExercises.map((e) => [e.id, e]))

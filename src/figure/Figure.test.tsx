@@ -181,3 +181,35 @@ describe('Figure: kettlebell (012)', () => {
     expect(order(1)).toBe('behind')
   })
 })
+
+describe('Figure: yoga blocks (017)', () => {
+  const withBlocks = {
+    ...spec,
+    props: {
+      blocks: [
+        { x: 60, size: 'tall' },
+        { x: 190, size: 'low' },
+      ],
+    },
+  } as typeof spec
+
+  it('draws none unless the figure has blocks', () => {
+    const { container } = render(<Figure spec={spec} still={0} />)
+    expect(container.querySelector('.fm-block')).toBeNull()
+  })
+
+  it('draws one per block in both styles, behind the body', () => {
+    for (const style of ['classic', 'doodle'] as const) {
+      const { container, unmount } = render(
+        <Figure spec={withBlocks} figureStyle={style} still={0} />,
+      )
+      const blocks = container.querySelectorAll('.fm-block')
+      expect(blocks).toHaveLength(2)
+      const body = container.querySelector('svg circle')!
+      expect(
+        blocks[1].compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      unmount()
+    }
+  })
+})

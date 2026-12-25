@@ -143,12 +143,21 @@ export type Breath = 'in' | 'out'
 /** Where a passed kettlebell is in a keyframe (016): a hand, both hands, or both behind the body. */
 export type BellHand = 'N' | 'F' | 'both' | 'back'
 
+/** A yoga block in a figure (017). `x` is its middle, `y` its bottom edge (default 152, the mat top). */
+export interface Block {
+  x: number
+  y?: number
+  size: 'low' | 'medium' | 'tall'
+}
+
 /** Furniture drawn behind the figure. */
 export interface Props {
   /** Chair: front edge of the seat at [x, y]; seat runs to the right, backrest on the right. */
   chair?: Point
   /** Wall: vertical line at this x. */
   wall?: number
+  /** Yoga blocks, fixed for the whole movement, drawn behind the body (017). */
+  blocks?: Block[]
   /** Chair seen from the front: seat edge at height y from x1 to x2, with legs to the floor. */
   seat?: [y: number, x1: number, x2: number]
   /**
