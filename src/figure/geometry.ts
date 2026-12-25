@@ -11,6 +11,7 @@ import type {
   Pose,
   Props,
   Ring,
+  Block,
 } from '../exercises/types'
 
 export interface Timing {
@@ -355,6 +356,18 @@ export function limbSegments(pose: Pose, view: 'side' | 'front'): Segment[] {
     seg('foot', l.an, l.to)
   }
   return out
+}
+
+const BLOCK_SIZE: Record<Block['size'], [width: number, height: number]> = {
+  low: [23, 10],
+  medium: [23, 15],
+  tall: [15, 23],
+}
+
+/** The rectangle of a yoga block (017): centred on `x`, its bottom edge at `y` (the mat top). */
+export function blockRect(block: Block): { x: number; y: number; width: number; height: number } {
+  const [width, height] = BLOCK_SIZE[block.size]
+  return { x: block.x - width / 2, y: (block.y ?? 152) - height, width, height }
 }
 
 /** Distance from the hand to the centre of the kettlebell's body. */

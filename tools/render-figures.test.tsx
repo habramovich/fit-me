@@ -168,13 +168,19 @@ function shapesFrom(svg: string): Shape[] {
         }
         shapes.push({ kind: 'stroke', pts, width, color: stroke, alpha })
       }
-    } else if (tag === 'rect' && fill) {
-      shapes.push({
-        kind: 'fill',
-        rect: { x: +own.x, y: +own.y, w: +own.width, h: +own.height },
-        color: fill,
-        alpha,
-      })
+    } else if (tag === 'rect') {
+      const [x, y, w, h] = [+own.x, +own.y, +own.width, +own.height]
+      if (fill) shapes.push({ kind: 'fill', rect: { x, y, w, h }, color: fill, alpha })
+      if (stroke) {
+        const pts: Pt[] = [
+          [x, y],
+          [x + w, y],
+          [x + w, y + h],
+          [x, y + h],
+          [x, y],
+        ]
+        shapes.push({ kind: 'stroke', pts, width, color: stroke, alpha })
+      }
     } else if (tag === 'path' && own.d) {
       const { pts, closed } = parsePath(own.d)
       if (closed && fill) shapes.push({ kind: 'fill', poly: pts, color: fill, alpha })

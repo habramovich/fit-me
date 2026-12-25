@@ -5,6 +5,7 @@ import {
   BELL_REACH,
   bellAt,
   bellAtPhase,
+  blockRect,
   breathFor,
   face,
   facingFor,
@@ -377,5 +378,23 @@ describe('bellAtPhase (016)', () => {
     expect(bellAtPhase(spec, A, 0, 0.4)!.behind).toBe(false)
     expect(bellAtPhase(spec, A, 0, 0.6)!.behind).toBe(true)
     expect(bellAtPhase(spec, A, 0, 0.6)!.handle).toEqual([15, 120])
+  })
+})
+
+describe('blockRect (017)', () => {
+  it('gives each size its width and height', () => {
+    expect(blockRect({ x: 100, size: 'low' })).toMatchObject({ width: 23, height: 10 })
+    expect(blockRect({ x: 100, size: 'medium' })).toMatchObject({ width: 23, height: 15 })
+    expect(blockRect({ x: 100, size: 'tall' })).toMatchObject({ width: 15, height: 23 })
+  })
+
+  it('centres the block on x and stands it on the mat by default', () => {
+    expect(blockRect({ x: 100, size: 'tall' })).toEqual({ x: 92.5, y: 129, width: 15, height: 23 })
+  })
+
+  it('stacks one block exactly on another', () => {
+    const bottom = blockRect({ x: 100, size: 'low' })
+    const top = blockRect({ x: 100, y: 142, size: 'low' })
+    expect(top.y + top.height).toBe(bottom.y)
   })
 })

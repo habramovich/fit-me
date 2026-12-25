@@ -78,6 +78,10 @@ local work uses the emulators with project `demo-fitme`.
    (`N`, `F`, `both`, `back`; 016, `specs/016-kettlebell-cautions/contracts/exercise-content.md`).
    Equipment also includes `strap` and `block` (yoga strap, yoga blocks, 016); a version that
    needs one lists it in its own `equipment`, and the planner skips it for people without.
+   Blocks are `props.blocks` (`x`, `size` low, medium or tall; `y` only for a stacked block),
+   drawn in exactly the versions that need them (017,
+   `specs/017-yoga-batch/contracts/yoga-content.md`). Missing gear must never give a harder
+   version: a test tries every gear combination for batch 10 on.
 3. Every exercise needs a `caution` (the Take care note; a version may have its own), written to
    `specs/016-kettlebell-cautions/contracts/take-care.md`: when to be careful or skip it, 20–180
    characters, 1–2 sentences. Safety wording ("pain", "pinch", "stop if") belongs only there;
