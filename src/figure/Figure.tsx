@@ -21,6 +21,7 @@ import {
   poseAt,
   ringDot,
   ringPaths,
+  strapLines,
   timingFor,
   torsoOutline,
   transitionArrows,
@@ -273,6 +274,20 @@ export function Figure({
         )}
         {dot && dot.front && dotEl}
         {!bellBehind && bellEl}
+        {spec.props?.strap &&
+          strapLines(pose, spec.props.strap).map(([a, b], i) => (
+            <line
+              key={i}
+              className="fm-strap"
+              x1={a[0]}
+              y1={a[1]}
+              x2={b[0]}
+              y2={b[1]}
+              stroke={doodle ? 'var(--doodle-ink)' : 'var(--figure-strap)'}
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+          ))}
         {arrows.length > 0 && (
           <g opacity={phase.moving || reduced ? 1 : 0.4}>
             {arrows.map((a, i) => {

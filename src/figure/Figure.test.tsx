@@ -213,3 +213,29 @@ describe('Figure: yoga blocks (017)', () => {
     }
   })
 })
+
+describe('Figure: yoga strap (017)', () => {
+  const draw = (strap: object, style: 'classic' | 'doodle' = 'classic') => {
+    const figure = { ...spec, props: { strap } } as typeof spec
+    return render(<Figure spec={figure} figureStyle={style} still={0} />).container
+  }
+
+  it('draws none unless the figure has a strap', () => {
+    const { container } = render(<Figure spec={spec} still={0} />)
+    expect(container.querySelector('.fm-strap')).toBeNull()
+  })
+
+  it('draws two lines from both hands to a foot, over the body', () => {
+    for (const style of ['classic', 'doodle'] as const) {
+      const container = draw({ hands: 'both', foot: 'N' }, style)
+      const lines = container.querySelectorAll('.fm-strap')
+      expect(lines).toHaveLength(2)
+      const body = container.querySelector('svg circle')!
+      expect(lines[0].compareDocumentPosition(body) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    }
+  })
+
+  it('draws one line between the hands', () => {
+    expect(draw({ hands: 'both' }).querySelectorAll('.fm-strap')).toHaveLength(1)
+  })
+})

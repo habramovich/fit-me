@@ -32,6 +32,11 @@ const steps = [
   'Hold, breathing slowly.',
 ]
 
+const withGear = {
+  gear: 'block' as const,
+  text: 'Slide a block under each knee. Your inner thighs can let go, so the stretch is softer and easier to hold.',
+}
+
 export const butterfly: Exercise = {
   id: 'butterfly',
   name: 'Butterfly stretch',
@@ -48,6 +53,7 @@ export const butterfly: Exercise = {
   caution:
     'Let your knees fall only as far as is easy; put cushions under them if your hips or knees pull.',
   standard: {
+    withGear,
     dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: false },
     steps,
     cues: ['Soles together', 'Let the knees fall', 'Sit tall'],
@@ -55,6 +61,7 @@ export const butterfly: Exercise = {
     figure,
   },
   easier: {
+    withGear,
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: false },
     steps: [
       'Sit on a folded blanket or cushion with the soles of your feet together, feet well away from you.',

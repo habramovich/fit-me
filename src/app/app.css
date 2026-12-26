@@ -420,6 +420,15 @@
   stroke-linejoin: round;
 }
 
+/* With blocks / With a strap (017): a tip, not a warning. */
+.gear-line {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface-sunk);
+  color: var(--text);
+}
+
 .facts {
   margin: 0;
   display: grid;

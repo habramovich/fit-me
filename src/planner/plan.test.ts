@@ -852,6 +852,87 @@ describe('yoga batches (017)', () => {
   })
 })
 
+describe('yoga batch 11 (017)', () => {
+  const who = (over: Partial<Profile> = {}): Profile => ({
+    ...DEFAULT_PROFILE,
+    setupDone: true,
+    techniques: { ...DEFAULT_PROFILE.techniques, yoga: 'lots' },
+    ...over,
+  })
+  const day = (n: number) => new Date(Date.UTC(2026, 10, 1 + n)).toISOString().slice(0, 10)
+  const planOn = (n: number, profile: Profile, routine: RoutineId, over: Partial<PlanInput> = {}) =>
+    plan(
+      makePlan(
+        input({
+          library: allExercises,
+          profile,
+          routine,
+          minutes: 30,
+          today: day(n),
+          generation: n,
+          ...over,
+        }),
+      ),
+    )
+  const breathingIds = allExercises.filter((e) => e.tags.includes('breathing')).map((e) => e.id)
+  const needs = (i: PlanItem) => {
+    const e = getExercise(i.exerciseId)!
+    return e[i.version]!.equipment ?? e.equipment
+  }
+
+  it('never plans a strap or block version for a person without them', () => {
+    const profile = who({ equipment: ['mat', 'chair', 'wall', 'kettlebell'] })
+    let seen = 0
+    for (let n = 0; n < 200; n++) {
+      const routine = ROUTINE_ORDER[n % ROUTINE_ORDER.length]
+      for (const i of planOn(n, profile, routine).items) {
+        seen++
+        expect(needs(i), i.exerciseId).not.toContain('strap')
+        expect(needs(i), i.exerciseId).not.toContain('block')
+      }
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+
+  it('offers at least 14 of the 22 new poses with mat, chair and wall only', () => {
+    const profile = who({ level: 'intermediate', equipment: ['mat', 'chair', 'wall'] })
+    const offered = allExercises.filter(
+      (e) => e.batch >= 10 && chooseVersion(e, profile, ROUTINES.weekend) !== null,
+    )
+    expect(offered.length).toBeGreaterThanOrEqual(14)
+  })
+
+  it('ends Calm mornings with a new block pose for a person with blocks', () => {
+    const profile = who({ equipment: ['mat', 'chair', 'wall', 'strap', 'block'] })
+    // Calm morning prefers breathing moves, which fill a newcomer's cool-down; once those are
+    // familiar, the restful poses get their turn.
+    const history = { ...EMPTY_HISTORY, done: breathingIds, recent: breathingIds }
+    const found = new Set<string>()
+    for (let n = 0; n < 60; n++)
+      for (const i of planOn(n, profile, 'calm', { history }).items)
+        if (i.phase === 'cooldown' && getExercise(i.exerciseId)!.batch === 11)
+          if (needs(i).includes('block')) found.add(i.exerciseId)
+    expect(found.size).toBeGreaterThan(0)
+  })
+
+  it('puts the body scan last when it is the only breathing pose of a cool-down', () => {
+    const profile = who({ equipment: ['mat', 'chair', 'wall', 'strap', 'block'] })
+    const marks = Object.fromEntries(
+      breathingIds.filter((id) => id !== 'body-scan').map((id) => [id, 'notForMe' as const]),
+    )
+    let seen = 0
+    for (let n = 0; n < 60; n++) {
+      const cooldown = planOn(n, profile, 'calm', { marks }).items.filter(
+        (i) => i.phase === 'cooldown',
+      )
+      if (!cooldown.some((i) => i.exerciseId === 'body-scan')) continue
+      seen++
+      expect(cooldown[cooldown.length - 1].exerciseId).toBe('body-scan')
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+})
+
 describe('exercise level (012 US3)', () => {
   const strength = ROUTINES.strength
   const pushUp = getExercise('push-up')!

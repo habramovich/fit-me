@@ -69,6 +69,10 @@ export const lowLunge: Exercise = {
   caution:
     'Pad under the back knee. Ease your hips forward only a little if your knee or lower back complains.',
   standard: {
+    withGear: {
+      gear: 'block',
+      text: 'Put a block on each side of your front foot and press your hands into them. Your chest lifts, and less weight sits on your front leg.',
+    },
     dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: true },
     steps,
     cues: ['Tailbone tucks', 'Hips ease forward', 'Chest tall'],

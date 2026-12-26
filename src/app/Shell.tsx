@@ -96,6 +96,7 @@ export function Shell({ user, record }: { user: SessionUser; record: UserRecord 
             id={effective.routine.slice(4)}
             uid={user.uid}
             askRating={profile.askRating}
+            equipment={profile.equipment}
           />
         )
         break
@@ -121,6 +122,7 @@ export function Shell({ user, record }: { user: SessionUser; record: UserRecord 
           version={effective.version}
           uid={user.uid}
           askRating={profile.askRating}
+          equipment={profile.equipment}
         />
       )
       break

@@ -158,6 +158,11 @@ export interface Props {
   wall?: number
   /** Yoga blocks, fixed for the whole movement, drawn behind the body (017). */
   blocks?: Block[]
+  /**
+   * A yoga strap: from the holding hand(s) to the sole of `foot`, or between the two hands (017).
+   * Without `foot`, `hands` is `both`.
+   */
+  strap?: { hands: 'N' | 'F' | 'both'; foot?: 'N' | 'F' }
   /** Chair seen from the front: seat edge at height y from x1 to x2, with legs to the floor. */
   seat?: [y: number, x1: number, x2: number]
   /**
@@ -232,6 +237,11 @@ export interface Version {
   pace?: Pace
   /** Replaces the exercise's Take care note for this version (016). */
   caution?: string
+  /**
+   * How to use gear this version doesn't need, and what changes (017). Shown only to a person who
+   * has it. See specs/017-yoga-batch/contracts/yoga-content.md.
+   */
+  withGear?: { gear: 'strap' | 'block'; text: string }
 }
 
 export interface Exercise {

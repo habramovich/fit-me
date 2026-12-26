@@ -114,6 +114,16 @@ import { camelPose } from './data/camel-pose'
 import { dolphinPose } from './data/dolphin-pose'
 import { boatPose } from './data/boat-pose'
 import { halfSunSalutation } from './data/half-sun-salutation'
+import { lyingHamstringStretch } from './data/lying-hamstring-stretch'
+import { pigeonPose } from './data/pigeon-pose'
+import { garlandSquat } from './data/garland-squat'
+import { cowFaceArms } from './data/cow-face-arms'
+import { supportedFish } from './data/supported-fish'
+import { supportedBridge } from './data/supported-bridge'
+import { reclinedBoundAngle } from './data/reclined-bound-angle'
+import { legsUpTheWall } from './data/legs-up-the-wall'
+import { happyBaby } from './data/happy-baby'
+import { bodyScan } from './data/body-scan'
 import {
   BODY_AREA_LABEL,
   TECHNIQUE_LABEL,
@@ -239,6 +249,17 @@ export const allExercises: readonly Exercise[] = [
   dolphinPose,
   boatPose,
   halfSunSalutation,
+  // Batch 11 (017): hips and restful yoga
+  lyingHamstringStretch,
+  pigeonPose,
+  garlandSquat,
+  cowFaceArms,
+  supportedFish,
+  supportedBridge,
+  reclinedBoundAngle,
+  legsUpTheWall,
+  happyBaby,
+  bodyScan,
 ]
 
 const byId = new Map(allExercises.map((e) => [e.id, e]))
@@ -265,6 +286,18 @@ export const EXERCISE_EQUIPMENT_LABEL: Record<Equipment, string> = {
 /** What a version needs: its own list when it has one, else the exercise's (014). */
 export function equipmentOf(exercise: Exercise, version: Version): Equipment[] {
   return version.equipment ?? exercise.equipment
+}
+
+const GEAR_LINE_LABEL = { strap: 'With a strap', block: 'With blocks' }
+
+/** The With blocks / With a strap line of a version, for a person who has that gear (017). */
+export function gearLine(
+  version: Version,
+  equipment: readonly Equipment[],
+): { label: string; text: string } | null {
+  const extra = version.withGear
+  if (!extra || !equipment.includes(extra.gear)) return null
+  return { label: GEAR_LINE_LABEL[extra.gear], text: extra.text }
 }
 
 /** The Take care note for a version: its own when it has one, else the exercise's (016). */

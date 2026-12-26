@@ -59,6 +59,10 @@ export const forwardFold: Exercise = {
   caution:
     'Bend your knees as much as you need and roll up slowly. Come up gently if you feel light-headed.',
   standard: {
+    withGear: {
+      gear: 'block',
+      text: 'Rest your hands on the blocks instead of letting them hang. The floor comes closer, so your back stays long and the pull on your legs is softer.',
+    },
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: false },
     steps,
     cues: ['Knees bent', 'Fold from the hips', 'Roll up slowly'],

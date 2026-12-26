@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MarksProvider } from '../app/marks'
 import { allExercises, cautionOf, getExercise } from '../exercises'
+import type { HomeEquipment } from '../profile/types'
 import { SoundPrefsContext } from '../sound/prefs'
 import { PlayerScreen } from './PlayerScreen'
 
@@ -34,11 +35,18 @@ function renderPlayer(
   version?: string,
   sound = { music: false, cues: false, setMusic: vi.fn() },
   askRating?: 'new' | 'all',
+  equipment?: HomeEquipment[],
 ) {
   render(
     <SoundPrefsContext.Provider value={sound}>
       <MarksProvider uid="u1">
-        <PlayerScreen routine={routine} version={version} uid="u1" askRating={askRating} />
+        <PlayerScreen
+          routine={routine}
+          version={version}
+          uid="u1"
+          askRating={askRating}
+          equipment={equipment}
+        />
       </MarksProvider>
     </SoundPrefsContext.Provider>,
   )
@@ -346,6 +354,39 @@ describe('PlayerScreen Take care (016)', () => {
     renderPlayer('single:glute-bridge', undefined, undefined, 'all')
     await act(async () => {})
     expect(screen.getByRole('button', { name: 'How to' })).toHaveAttribute('aria-expanded', 'true')
+  })
+})
+
+describe('PlayerScreen gear line (017)', () => {
+  const fold = getExercise('forward-fold')!
+  const open = (equipment?: HomeEquipment[]) =>
+    renderPlayer('single:forward-fold', undefined, undefined, undefined, equipment)
+
+  it('shows it in How to after Take care and before the range', async () => {
+    sessions.doneExercises.mockResolvedValue([])
+    open(['block'])
+    await act(async () => {}) // the history arrives
+    const panel = document.getElementById('how-to')!
+    const [care, gear, range] = [...panel.querySelectorAll('p')]
+    expect(care).toHaveTextContent('Take care:')
+    expect(gear).toHaveTextContent(`With blocks: ${fold.standard.withGear!.text}`)
+    expect(range).toHaveTextContent('recommended')
+  })
+
+  it('shows none to a person without blocks', async () => {
+    sessions.doneExercises.mockResolvedValue([])
+    open()
+    await act(async () => {})
+    expect(screen.getByRole('button', { name: 'How to' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByText('With blocks:')).not.toBeInTheDocument()
+  })
+
+  it('leaves How to closed for an exercise done before', async () => {
+    sessions.doneExercises.mockResolvedValue(['forward-fold'])
+    open(['block'])
+    await act(async () => {})
+    expect(screen.getByRole('button', { name: 'How to' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('With blocks:')).not.toBeInTheDocument()
   })
 })
 

@@ -4,6 +4,7 @@ import type { PlanParams } from '../app/router'
 import {
   EXERCISE_EQUIPMENT_LABEL,
   cautionOf,
+  gearLine,
   equipmentOf,
   formatRange,
   getExercise,
@@ -12,7 +13,7 @@ import {
 import type { PlayerEvent, PlayItem } from './machine'
 import { estimateMinutes, sampleRoutine, singleRoutine } from '../exercises/sample'
 import type { Dose, Phase, VersionKey } from '../exercises/types'
-import type { AskRating } from '../profile/types'
+import type { AskRating, HomeEquipment } from '../profile/types'
 import { Figure } from '../figure/Figure'
 import { PoseStripIfShown, PosesToggle } from '../figure/PoseStrip'
 import { usePosesPref } from '../figure/poses'
@@ -52,6 +53,7 @@ export function PlayerScreen({
   planId,
   uid,
   askRating = 'new',
+  equipment = [],
 }: {
   routine: string
   version?: string
@@ -63,6 +65,8 @@ export function PlayerScreen({
   uid: string
   /** Ask how it went after new exercises only (default) or after every one (014). */
   askRating?: AskRating
+  /** The home equipment from the profile, for the With blocks / With a strap line (017). */
+  equipment?: HomeEquipment[]
 }) {
   const { marks, setMark } = useMarks()
   /** "… won't be suggested again", shown for a few seconds after Skip next time. */
@@ -144,9 +148,9 @@ export function PlayerScreen({
             .filter(Boolean)
             .join(' · ')
       : amountLine(dose)
-  const equipment = equipmentOf(exercise, v).filter((q) => q !== 'none')
-  const equipmentText = equipment.length
-    ? `Needs: ${equipment.map((q) => EXERCISE_EQUIPMENT_LABEL[q]).join(', ')}`
+  const needed = equipmentOf(exercise, v).filter((q) => q !== 'none')
+  const equipmentText = needed.length
+    ? `Needs: ${needed.map((q) => EXERCISE_EQUIPMENT_LABEL[q]).join(', ')}`
     : EXERCISE_EQUIPMENT_LABEL.none
   const main: { label: string; event: PlayerEvent | null } = ready
     ? { label: 'Start', event: { type: 'start' } }
@@ -253,6 +257,7 @@ export function PlayerScreen({
           <HowTo
             key={state.index}
             caution={cautionOf(exercise, v)}
+            gear={gearLine(v, equipment)}
             openFirst={state.known === null ? null : isFirstTime(state)}
             cues={v.cues}
             range={formatRange(dose)}
@@ -419,18 +424,20 @@ export function PlayerScreen({
 }
 
 /**
- * The "How to" toggle with the Take care note, cues and range it opens; `children` sit beside the
+ * The "How to" toggle with the Take care note, gear line, cues and range it opens; `children` sit beside the
  * toggle. `openFirst`: open by itself for an exercise done for the first time (016); `null` while
  * that isn't known yet. It is decided once, without remounting, so a tap is never lost.
  */
 function HowTo({
   caution,
+  gear,
   openFirst,
   cues,
   range,
   children,
 }: {
   caution: string
+  gear: ReturnType<typeof gearLine>
   openFirst: boolean | null
   cues: string[]
   range: string
@@ -471,6 +478,12 @@ function HowTo({
               {caution}
             </span>
           </p>
+          {gear && (
+            <p className="gear-line small">
+              <strong>{gear.label}: </strong>
+              {gear.text}
+            </p>
+          )}
           <p className="muted small">{range}</p>
           <ul className="cues">
             {cues.map((c) => (
