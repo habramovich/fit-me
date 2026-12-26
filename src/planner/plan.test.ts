@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { allExercises, getExercise } from '../exercises'
 import { FOCUS_ORDER, focusFit, type Focus } from '../exercises/focus'
+import { placeOf, type Place } from '../exercises/position'
 import type { BodyArea, Exercise, Technique, Version } from '../exercises/types'
 import { DEFAULT_PROFILE, type Profile, type RoutineId } from '../profile/types'
 import {
   chooseVersion,
   coverNotes,
+  eligible,
   EMPTY_HISTORY,
+  fitsPhase,
   focusNote,
   makePlan,
   repairPlan,
@@ -1184,5 +1187,148 @@ describe('classes (spec 010 US4)', () => {
     expect(coverNotes('calm', [{ ...pilates, when: 'yesterday' }])).toEqual([
       'Lighter on strength: Pilates yesterday.',
     ])
+  })
+})
+
+describe('position (019)', () => {
+  const who = (over: Partial<Profile> = {}): Profile => ({
+    ...DEFAULT_PROFILE,
+    setupDone: true,
+    ...over,
+  })
+  const ALL_GEAR: Profile['equipment'] = ['mat', 'chair', 'wall', 'kettlebell', 'strap', 'block']
+  const profiles = [
+    who(),
+    who({ level: 'intermediate', equipment: ['mat', 'chair', 'wall'] }),
+    who({ level: 'advanced', equipment: ALL_GEAR }),
+    who({ goEasyAreas: ['knees', 'wrists'] }),
+    who({ avoidAreas: ['knees'] }),
+  ]
+  const day = (n: number) => new Date(Date.UTC(2027, 0, 1 + n)).toISOString().slice(0, 10)
+  const real = (over: Partial<PlanInput> = {}) => input({ library: allExercises, ...over })
+  const RANK = { easier: 0, standard: 1, harder: 2 }
+  const rows = ROUTINE_ORDER.flatMap((routine) =>
+    ROUTINES[routine].places.map((place) => [routine, place] as const),
+  )
+
+  /** Every item is in the position, and no harder than without one. */
+  function check(
+    items: readonly { exerciseId: string; version: keyof typeof RANK }[],
+    profile: Profile,
+    routine: RoutineId,
+    place: Place,
+  ) {
+    for (const i of items) {
+      const e = getExercise(i.exerciseId)!
+      expect(placeOf(e, e[i.version]!), `${i.exerciseId} ${i.version}`).toBe(place)
+      const usual = chooseVersion(e, profile, ROUTINES[routine])!
+      expect(RANK[i.version], `${i.exerciseId} harder than usual`).toBeLessThanOrEqual(RANK[usual])
+    }
+  }
+
+  it.each(rows)(
+    '%s, %s only: every exercise is in place, also after a swap (SC-001, SC-004)',
+    (routine, place) => {
+      let plans = 0
+      for (const profile of profiles) {
+        for (let n = 0; n < 42; n++) {
+          const inp = real({
+            profile,
+            routine,
+            position: place,
+            minutes: [5, 10, 15, 20, 30, 45][n % 6],
+            today: day(n),
+            generation: n % 3,
+          })
+          const r = makePlan(inp)
+          if (r.kind !== 'plan') continue
+          plans++
+          check(r.items, profile, routine, place)
+          const items = r.items.map((i) => ({ ...i, passed: [] }))
+          const phase = (['warmup', 'main', 'cooldown'] as const)[n % 3]
+          const at = items.findIndex((i) => i.phase === phase)
+          if (at >= 0) check(swapItem(inp, items, at), profile, routine, place)
+        }
+      }
+      expect(plans).toBeGreaterThanOrEqual(200)
+    },
+  )
+
+  it.each(rows)('%s, %s only: fills up to 20 minutes (SC-002)', (routine, place) => {
+    for (const minutes of [5, 10, 15, 20]) {
+      for (let n = 0; n < 28; n++) {
+        const r = plan(
+          makePlan(real({ profile: who(), routine, position: place, minutes, today: day(n) })),
+        )
+        expect(r.shortOfTime, `${minutes} min, day ${n}`).toBe(false)
+      }
+    }
+  })
+
+  it('never turns a standing kettlebell halo into the harder kneeling one', () => {
+    const halo = getExercise('kettlebell-halo')!
+    const intermediate = who({ level: 'intermediate', equipment: ALL_GEAR })
+    const advanced = who({ level: 'advanced', equipment: ALL_GEAR })
+    expect(chooseVersion(halo, intermediate, ROUTINES.strength, 'mat')).toBeNull()
+    expect(chooseVersion(halo, advanced, ROUTINES.strength, 'mat')).toBe('harder')
+  })
+
+  it('leaves Any position and a position the session type lacks as before (SC-003)', () => {
+    for (const routine of ROUTINE_ORDER) {
+      for (let n = 0; n < 14; n++) {
+        const base = real({ routine, today: day(n) })
+        const without = makePlan(base)
+        expect(makePlan({ ...base, position: 'any' })).toEqual(without)
+        if (routine === 'cardio') expect(makePlan({ ...base, position: 'chair' })).toEqual(without)
+      }
+    }
+  })
+
+  it('keeps the position when the focus has to be relaxed (FR-006)', () => {
+    // Only two mat exercises for the core are gentle enough for a Calm morning.
+    const profile = who()
+    const r = plan(makePlan(real({ profile, position: 'mat', focus: 'core' })))
+    expect(r.notes).toContain(focusNote('core'))
+    check(r.items, profile, 'calm', 'mat')
+  })
+
+  it('replaces an unusable item with one in the same position', () => {
+    const inp = real({ profile: who(), routine: 'strength', position: 'standing', minutes: 20 })
+    const items = kept(inp)
+    const marked = { ...inp, marks: { [items[0].exerciseId]: 'notForMe' as const } }
+    const repaired = repairPlan(marked, items)
+    expect(repaired.items[0].exerciseId).not.toBe(items[0].exerciseId)
+    check(repaired.items, inp.profile, 'strength', 'standing')
+  })
+
+  it('cannot plan Chair only without a chair', () => {
+    const profile = who({ equipment: ['mat', 'wall'] })
+    expect(makePlan(real({ profile, position: 'chair' })).kind).toBe('insufficient')
+  })
+
+  it('lists exactly the places each session type can be planned in', () => {
+    const profile = who({ level: 'advanced', equipment: ALL_GEAR })
+    for (const routine of ROUTINE_ORDER) {
+      for (const place of ['standing', 'chair', 'mat'] as const) {
+        const def = ROUTINES[routine]
+        if (def.places.includes(place)) {
+          expect(makePlan(real({ profile, routine, position: place })).kind).toBe('plan')
+          continue
+        }
+        const main = allExercises.filter((e) => {
+          const key = eligible(e, { profile, marks: {}, position: place }, def)
+          return (
+            key !== null &&
+            fitsPhase(
+              { exercise: e, versionKey: key, version: e[key]!, jitter: 0 },
+              'main',
+              def,
+              true,
+            )
+          )
+        })
+        expect(main, `${routine} ${place}`).toEqual([])
+      }
+    }
   })
 })

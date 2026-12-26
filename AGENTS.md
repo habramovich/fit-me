@@ -32,7 +32,8 @@ local work uses the emulators with project `demo-fitme`.
 - `src/exercises/`: content model (`types.ts`), one module per exercise in `data/`, index,
   sample routine; `exercises.test.ts` validates every exercise; `focus.ts` (013): the eight focuses
   and `focusFit`, derived from body areas, technique and tags (primary area first), never tagged
-  by hand
+  by hand; `position.ts` (019): where each version is done (`standing`, `chair` or `mat`), from its
+  position and equipment
 - `src/figure/`: pure geometry (`geometry.ts`, tested) and the `<Figure>` SVG renderer; the
   optional pose strip (`PoseStrip.tsx`, `<Figure frame={i}>`, shown per the `showPoses` profile
   choice via `poses.ts`). The full figure keeps fixed-height breath and caption rows so the
@@ -42,7 +43,9 @@ local work uses the emulators with project `demo-fitme`.
   suggestions that add or replace exercises while keeping a set balanced; reuses the planner's
   rules, pure and tested). Its panel is `src/screens/FreshenPanel.tsx`; `starters.ts` (013): the
   eight ready-made starter sets, validated by `starters.test.ts`; screen `src/screens/Starters.tsx`
-- `src/planner/`: pure planner (`plan.ts`: make, swap, repair; tested), `useKeptPlan`
+- `src/planner/`: pure planner (`plan.ts`: make, swap, repair; tested), `useKeptPlan`; a position
+  (019) limits every part of a session and never gives a harder version, and each session type
+  lists the positions it can be planned in (`routines.ts`)
 - `src/player/`: pure player machine (tested; 014: a timed exercise opens on a `ready` view that
   waits for Start and counts no session time, then counts in 3-2-1; 015: a rep exercise has no
   ready view, it starts at once and ends with one Done (Not for me shows while it runs); and the rating is asked only for exercises never finished before unless the
@@ -66,7 +69,8 @@ local work uses the emulators with project `demo-fitme`.
    of the same view (side or front). Technique: held stretches are `stretching`, joints moved
    through their range are `mobility` (011). List the primary area first in `worksAreas`: the
    focus feature relies on it. `level` is used (012): a plan gives the `easier` version when the
-   exercise's level is above the person's.
+   exercise's level is above the person's. A seated version lists either `chair` or `mat` in its
+   equipment: that decides whether it counts as Chair only or Mat only (019, tested).
 2. Figure box is 250 × 180, mat top at y = 152. Side view: head left by default; `N` = near side
    (drawn dark, in front), `F` = far side (light, behind). Front view: `N` = the figure's right,
    drawn on the viewer's left. Keep limb lengths roughly constant between keyframes (thigh ≈ 42,

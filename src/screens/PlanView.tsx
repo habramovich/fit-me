@@ -7,10 +7,11 @@ import { useSets } from '../app/setsContext'
 import { fromPlan } from '../sets/edit'
 import { formatDose, getExercise } from '../exercises'
 import { FOCUS_LABEL } from '../exercises/focus'
+import { POSITION_LABEL, POSITION_WORD } from '../exercises/position'
 import type { Phase } from '../exercises/types'
 import { Figure } from '../figure/Figure'
 import { plannedLabel } from '../planner/history'
-import { effectiveFocus, type HistorySummary } from '../planner/plan'
+import { effectiveFocus, effectivePosition, type HistorySummary } from '../planner/plan'
 import { ROUTINES } from '../planner/routines'
 import { useKeptPlan } from '../planner/usePlan'
 import type { Profile } from '../profile/types'
@@ -34,12 +35,17 @@ export function PlanView({
   profile: Profile | null
   history: HistorySummary | null
 }) {
-  const focus = effectiveFocus({ routine: params.routine, focus: params.focus })
-  const kept = useKeptPlan(params.routine, params.minutes, focus, profile, history)
+  const focus = effectiveFocus(params)
+  const position = effectivePosition(params)
+  const kept = useKeptPlan(params, profile, history)
   const { viewed } = usePlans()
   const routine = ROUTINES[params.routine]
-  /** "Strength keeper · Core": the session type, and the focus when there is one. */
-  const title = focus === 'full' ? routine.name : `${routine.name} · ${FOCUS_LABEL[focus]}`
+  /** "Strength keeper · Core · Standing only": the session type, then the focus and position. */
+  const title = [
+    routine.name,
+    ...(focus === 'full' ? [] : [FOCUS_LABEL[focus]]),
+    ...(position === 'any' ? [] : [POSITION_LABEL[position]]),
+  ].join(' · ')
   const ready = kept.status === 'ready'
   const keptId = ready ? kept.plan.id : null
   // Remember when it was last looked at, so Today offers the latest (once per visit).
@@ -79,17 +85,36 @@ export function PlanView({
         {back}
         <h1>{routine.name}</h1>
         <div className="card stack">
-          <p>
-            There aren’t enough exercises in the library for a good {routine.name.toLowerCase()}{' '}
-            yet. More are coming.
-          </p>
-          {s && (
+          {position === 'any' ? (
+            <p>
+              There aren’t enough exercises in the library for a good {routine.name.toLowerCase()}{' '}
+              yet. More are coming.
+            </p>
+          ) : (
+            <p>
+              There aren’t enough exercises for a {routine.name.toLowerCase()},{' '}
+              {POSITION_WORD[position]}, with your equipment and settings.
+            </p>
+          )}
+          {position !== 'any' ? (
             <a
               className="btn btn--primary"
-              href={href({ name: 'plan', plan: { ...params, routine: s } })}
+              href={href({ name: 'plan', plan: { ...params, position: undefined } })}
             >
-              Plan a {ROUTINES[s].name.toLowerCase()} instead
+              Plan it in any position
             </a>
+          ) : (
+            s && (
+              <a
+                className="btn btn--primary"
+                href={href({
+                  name: 'plan',
+                  plan: { ...params, routine: s, position: undefined },
+                })}
+              >
+                Plan a {ROUTINES[s].name.toLowerCase()} instead
+              </a>
+            )
           )}
         </div>
       </main>
@@ -110,8 +135,8 @@ export function PlanView({
         {planned && <p className="muted small">{planned}</p>}
         {plan.shortOfTime && (
           <p className="muted small">
-            Shorter than {params.minutes} minutes: that’s all the library has for this routine right
-            now.
+            Shorter than {params.minutes} minutes: that’s all the library has for this routine
+            {position === 'any' ? ' right now.' : `, ${POSITION_WORD[position]}.`}
           </p>
         )}
       </header>
@@ -183,7 +208,11 @@ export function PlanView({
           <button
             type="button"
             className="btn btn--outline"
-            onClick={() => setSaving(`${title}, ${dayFormat.format(new Date())}`)}
+            onClick={() => {
+              // The date goes first when the name would pass the 60 characters a set allows.
+              const dated = `${title}, ${dayFormat.format(new Date())}`
+              setSaving(dated.length > 60 ? title : dated)
+            }}
           >
             Save as set
           </button>

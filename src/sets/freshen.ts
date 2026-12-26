@@ -115,6 +115,7 @@ export function characterOf(
     name: 'Your set',
     hint: '',
     pace: 60,
+    places: ['standing', 'chair', 'mat'],
     shares: HAND_MADE_SHARES,
     intensities: INTENSITIES.slice(0, top + 1),
     techniqueBoost: {},

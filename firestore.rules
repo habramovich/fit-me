@@ -68,12 +68,14 @@ service cloud.firestore {
           && request.resource.data.items.size() <= 40;
       }
 
-      // Kept plans (006): one per routine, length and focus (013), id `{routine}-{minutes}[-{focus}]`.
+      // Kept plans (006): one per routine, length, focus (013) and position (019),
+      // id `{routine}-{minutes}[-{focus}][-{position}]`.
       match /plans/{planId} {
         allow read, delete: if isInvited() && isOwner(uid);
         allow create, update: if isInvited() && isOwner(uid)
           && request.resource.data.routine in ['calm', 'desk', 'strength', 'weekend', 'cardio']
           && request.resource.data.get('focus', 'full') in ['full', 'legs', 'core', 'back', 'shoulders', 'arms', 'balance', 'mobility']
+          && request.resource.data.get('position', 'any') in ['any', 'standing', 'chair', 'mat']
           && request.resource.data.minutes is number
           && request.resource.data.minutes >= 5
           && request.resource.data.minutes <= 90

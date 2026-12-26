@@ -1,6 +1,7 @@
 // Minimal hash routing (research R8): #/today, #/library, #/library/<id>, #/plan?…, #/player?…
 import { useEffect, useState } from 'react'
 import { isFocus, type Focus } from '../exercises/focus'
+import { isPositionChoice, type PositionChoice } from '../exercises/position'
 import type { Phase } from '../exercises/types'
 import type { RoutineId } from '../profile/types'
 
@@ -10,6 +11,8 @@ export interface PlanParams {
   minutes: number
   /** A body focus (013); absent means Full body. */
   focus?: Focus
+  /** A position for the whole session (019); absent means any. */
+  position?: PositionChoice
 }
 
 export type Route =
@@ -35,17 +38,20 @@ const ROUTINE_IDS: RoutineId[] = ['calm', 'desk', 'strength', 'weekend', 'cardio
 function parsePlan(params: URLSearchParams): PlanParams {
   const r = params.get('r') as RoutineId | null
   const f = params.get('f')
+  const at = params.get('p')
   return {
     routine: r && ROUTINE_IDS.includes(r) ? r : 'calm',
     minutes: Math.min(90, Math.max(5, Number(params.get('m')) || 15)),
     // Full body is the absence of a focus, so it is never written to links.
     ...(isFocus(f) && f !== 'full' ? { focus: f } : {}),
+    ...(isPositionChoice(at) && at !== 'any' ? { position: at } : {}),
   }
 }
 
 function planQuery(p: PlanParams): URLSearchParams {
   const q = new URLSearchParams({ r: p.routine, m: String(p.minutes) })
   if (p.focus && p.focus !== 'full') q.set('f', p.focus)
+  if (p.position && p.position !== 'any') q.set('p', p.position)
   return q
 }
 

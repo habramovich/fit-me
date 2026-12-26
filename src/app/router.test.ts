@@ -67,6 +67,29 @@ describe('router', () => {
     expect(parseRoute(href({ name: 'player', routine: 'plan', plan }))).toMatchObject({ plan })
   })
 
+  it('parses and writes a plan position, never writing Any (019)', () => {
+    for (const focus of [undefined, 'core' as const]) {
+      const plan = {
+        routine: 'strength' as const,
+        minutes: 20,
+        ...(focus ? { focus } : {}),
+        position: 'standing' as const,
+      }
+      expect(href({ name: 'plan', plan })).toContain('p=standing')
+      expect(parseRoute(href({ name: 'plan', plan }))).toEqual({ name: 'plan', plan })
+      expect(parseRoute(href({ name: 'player', routine: 'plan', plan }))).toMatchObject({ plan })
+    }
+    for (const p of ['any', 'kneeling', '']) {
+      expect(parseRoute(`#/plan?r=strength&m=20&p=${p}`)).toEqual({
+        name: 'plan',
+        plan: { routine: 'strength', minutes: 20 },
+      })
+    }
+    expect(href({ name: 'plan', plan: { routine: 'calm', minutes: 15, position: 'any' } })).toBe(
+      '#/plan?r=calm&m=15',
+    )
+  })
+
   it('parses the starter sets route (013)', () => {
     expect(parseRoute('#/starters')).toEqual({ name: 'starters' })
     expect(href({ name: 'starters' })).toBe('#/starters')
