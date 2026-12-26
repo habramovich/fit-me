@@ -50,15 +50,20 @@ export function phaseAt(elapsed: number, count: number, timing: Timing = DEFAULT
 }
 
 /**
- * Timing for an exercise's pace (spec 006 research R6). Slow: one cycle per repetition, a quarter
- * of each step pausing in the pose. Flowing: no pauses. Brisk: half a second per step. Hold: the
- * way into the pose, at an easy speed.
+ * Timing for an exercise's pace (spec 006 research R6). Slow: one cycle per repetition, pausing in
+ * each pose for `holdShare` of the step (a quarter unless the figure says otherwise, 018).
+ * Flowing: no pauses. Brisk: half a second per step. Hold: the way into the pose, at an easy speed.
  */
-export function timingFor(pace: Pace, count: number, secondsPerRep?: number): Timing {
+export function timingFor(
+  pace: Pace,
+  count: number,
+  secondsPerRep?: number,
+  holdShare = 0.25,
+): Timing {
   switch (pace) {
     case 'slow': {
       const step = (secondsPerRep ?? 4) / count
-      return { hold: step * 0.25, move: step * 0.75 }
+      return { hold: step * holdShare, move: step * (1 - holdShare) }
     }
     case 'flowing':
       return { hold: 0, move: secondsPerRep ? secondsPerRep / count : 2.5 }
@@ -95,6 +100,7 @@ function lerpLimbs(a: Limbs, b: Limbs, k: number): Limbs {
     kn: lerp(a.kn, b.kn, k),
     an: lerp(a.an, b.an, k),
     to: lerp(a.to, b.to, k),
+    ...(a.fi && b.fi ? { fi: lerp(a.fi, b.fi, k) } : {}),
   }
 }
 
@@ -433,4 +439,14 @@ export function strapLines(pose: Pose, strap: NonNullable<Props['strap']>): [Poi
   const sole = mid(pose[strap.foot].an, pose[strap.foot].to)
   const hands = strap.hands === 'both' ? (['N', 'F'] as const) : [strap.hands]
   return hands.map((h): [Point, Point] => [pose[h].wr, sole])
+}
+
+/**
+ * Whether the strap is drawn behind the body during a transition (018): it is while moving to,
+ * holding or leaving a key pose with the strap at the back.
+ */
+export function strapBehind(strap: NonNullable<Props['strap']>, transition: number): boolean {
+  const at = strap.at
+  if (!at) return false
+  return at[transition % at.length] === 'back' || at[(transition + 1) % at.length] === 'back'
 }

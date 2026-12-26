@@ -458,3 +458,11 @@ describe('PlayerScreen sound (009)', () => {
     expect(screen.queryByRole('button', { name: 'Tap to start sound' })).not.toBeInTheDocument()
   })
 })
+
+describe('PlayerScreen rounds (018)', () => {
+  it('counts rounds in place of reps', () => {
+    renderPlayer('single:neck-presses', 'standard')
+    expect(screen.getByText('rounds')).toBeInTheDocument()
+    expect(screen.queryByText(/^reps/)).not.toBeInTheDocument()
+  })
+})

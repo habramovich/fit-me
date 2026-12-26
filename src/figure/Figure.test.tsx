@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { warriorTwo } from '../exercises/data/warrior-two'
+import type { Pose } from '../exercises/types'
 import { Figure } from './Figure'
 import { PoseStrip, PoseStripIfShown, PosesToggle } from './PoseStrip'
 import { PosesPrefContext } from './poses'
@@ -237,5 +238,50 @@ describe('Figure: yoga strap (017)', () => {
 
   it('draws one line between the hands', () => {
     expect(draw({ hands: 'both' }).querySelectorAll('.fm-strap')).toHaveLength(1)
+  })
+})
+
+describe('Figure: fingertips (018)', () => {
+  const pointing = (p: Pose): Pose => ({
+    ...p,
+    N: { ...p.N, fi: [p.N.wr[0], p.N.wr[1] - 10] },
+  })
+  const withTips = { ...spec, keyframes: spec.keyframes.map(pointing) }
+
+  it('draws none unless a pose has them', () => {
+    const { container } = render(<Figure spec={spec} still={0} />)
+    expect(container.querySelector('.fm-hand')).toBeNull()
+  })
+
+  it('draws one line for each side that has them, in both styles', () => {
+    for (const style of ['classic', 'doodle'] as const) {
+      const { container, unmount } = render(
+        <Figure spec={withTips} figureStyle={style} still={0} />,
+      )
+      expect(container.querySelectorAll('.fm-hand')).toHaveLength(1)
+      unmount()
+    }
+  })
+})
+
+describe('Figure: strap behind the body (018)', () => {
+  const at = ['front', 'front', 'back', 'front'] as ('front' | 'back')[]
+  const passing = {
+    ...spec,
+    keyframes: [spec.keyframes[0], spec.keyframes[1], spec.keyframes[0], spec.keyframes[1]],
+    props: { strap: { hands: 'both' as const, at } },
+  }
+  const placed = (still: number) => {
+    const { container } = render(<Figure spec={passing} still={still} />)
+    const strap = container.querySelector('.fm-strap')!
+    const body = container.querySelector('svg circle')!
+    return strap.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING
+      ? 'behind'
+      : 'in front'
+  }
+
+  it('is drawn in front or behind with the pose', () => {
+    expect(placed(0)).toBe('in front')
+    expect(placed(2)).toBe('behind')
   })
 })
