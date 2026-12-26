@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
+  dismissPlan,
   markPlanViewed,
   savePlan,
   updatePlanItems,
@@ -45,6 +46,10 @@ export function PlansProvider({ uid, children }: { uid: string; children: ReactN
     viewed: (id: string) => {
       patch(id, { viewedAt: new Date() })
       markPlanViewed(uid, id)
+    },
+    dismiss: (id: string) => {
+      patch(id, { usedAt: new Date() })
+      dismissPlan(uid, id)
     },
   }
 
