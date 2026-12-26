@@ -20,6 +20,7 @@ import { hashSeed, seededRandom } from '../planner/random'
 import { ROUTINES, type RoutineDef } from '../planner/routines'
 import type { Profile, RoutineId } from '../profile/types'
 import { addItem, MAX_SET_ITEMS, PHASE_ORDER, type SetItem } from './edit'
+import { doseOf } from './timed'
 
 // ---------- Types (data-model.md) ----------
 
@@ -188,8 +189,9 @@ function tally(ctx: Ctx, items: readonly SetItem[]): Tally {
 const areaCount = (t: Tally, a: BodyArea) => t.area.get(a) ?? 0
 
 function itemSeconds(ctx: Ctx, item: SetItem): number {
-  const v = ctx.byId.get(item.exerciseId)?.[item.version]
-  return v ? estimateSeconds({ ...v, dose: item.dose }) : 0
+  const e = ctx.byId.get(item.exerciseId)
+  const v = e?.[item.version]
+  return v ? estimateSeconds({ ...v, dose: doseOf(item, e) }) : 0
 }
 
 /** Parts whose time is below 85% of their usual share of the set's time. */

@@ -153,3 +153,38 @@ describe('cueFor', () => {
     expect(play([reps(5, 1), time(30)], [{ type: 'skip' }, ready])).toEqual([null, 'tick'])
   })
 })
+
+describe('cueFor: two positions (021)', () => {
+  const two: Dose = {
+    kind: 'time',
+    seconds: 25,
+    switchAt: 10,
+    range: [4, 8],
+    perSide: true,
+  }
+  /** The cues of one side's clock, by the seconds left after each tick. */
+  const side = ['tick', 'tick', 'tick', 'switch'] as const
+
+  it('ticks into the switch and marks it with the change sound, on each side', () => {
+    const cues = play([two], [...begun, ...ticks(25)]).slice(begun.length)
+    // Ticks with 18, 17 and 16 s left, the change with 15 left.
+    expect(cues.slice(6, 10)).toEqual([...side])
+    expect(cues.slice(0, 6)).toEqual([null, null, null, null, null, null])
+    // The end of the side sounds as before: ticks, then the change-of-side sound.
+    expect(cues.slice(-4)).toEqual(['tick', 'tick', 'tick', 'switch'])
+    const second = play([two], [...begun, ...ticks(25 + SWITCH_SIDE_SECONDS + 25)])
+    expect(second.slice(begun.length + 25 + SWITCH_SIDE_SECONDS + 6).slice(0, 4)).toEqual([...side])
+  })
+
+  it('stays quiet at the switch after Finish early or Skip', () => {
+    const early = play([two], [...begun, ...ticks(5), { type: 'finishEarly' }, ...ticks(3)])
+    expect(early.slice(begun.length + 5)).toEqual(['switch', null, null, null])
+    const skipped = play([two, reps(5, 1)], [...begun, { type: 'skip' }, ...ticks(20)])
+    expect(skipped.slice(begun.length + 1).every((c) => c === null)).toBe(true)
+  })
+
+  it('is quiet while paused', () => {
+    const cues = play([two], [...begun, ...ticks(9), { type: 'pause' }, ...ticks(5)])
+    expect(cues.slice(-6)).toEqual([null, null, null, null, null, null])
+  })
+})

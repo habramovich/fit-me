@@ -7,6 +7,7 @@ import {
   initPlayer,
   isFirstTime,
   playerReducer,
+  positionOf,
   summary,
   type PlayItem,
   type PlayerState,
@@ -367,5 +368,56 @@ describe('player machine', () => {
       expect(isFirstTime(initPlayer(list, ['a'], true))).toBe(false)
       expect(isFirstTime(initPlayer(list, [], true))).toBe(true)
     })
+  })
+})
+
+describe('two positions (021)', () => {
+  const two: Dose = {
+    kind: 'time',
+    seconds: 75,
+    switchAt: 30,
+    range: [4, 8],
+    perSide: true,
+  }
+  const open = () => initPlayer([{ exerciseId: 'a', version: 'standard', dose: two }])
+
+  /** Ticks through one side, returning the position after each second of its clock. */
+  const side = (s: PlayerState) => {
+    const seen: [number, 1 | 2 | null][] = []
+    while (s.phase === 'doing') {
+      seen.push([s.remaining, positionOf(s)])
+      s = run(s, tick)
+    }
+    return { s, seen }
+  }
+  const expected = Array.from({ length: 75 }, (_, i) => [75 - i, 75 - i > 45 ? 1 : 2])
+
+  it('switches when the first position’s seconds are over, on each side', () => {
+    let s = open()
+    expect(positionOf(s)).toBe(1)
+    s = run(s, start)
+    expect(positionOf(s)).toBe(1)
+    const first = side(run(s, ...ticks(COUNTDOWN_SECONDS)))
+    expect(first.seen).toEqual(expected)
+    expect(first.s.phase).toBe('switchSide')
+    expect(positionOf(first.s)).toBe(2)
+    const second = side(run(first.s, ...ticks(SWITCH_SIDE_SECONDS)))
+    expect(second.seen).toEqual(expected)
+    expect(second.s.phase).toBe('rating')
+  })
+
+  it('waits with the clock while paused or hidden', () => {
+    const s = run(begin(open()), ...ticks(29))
+    expect([s.remaining, positionOf(s)]).toEqual([46, 1])
+    for (const type of ['pause', 'hidden'] as const) {
+      const held = run(s, { type }, ...ticks(100))
+      expect([held.remaining, positionOf(held)]).toEqual([46, 1])
+      expect(positionOf(run(held, { type: 'resume' }, tick))).toBe(2)
+    }
+  })
+
+  it('has no position for other exercises', () => {
+    expect(positionOf(initPlayer(items))).toBeNull()
+    expect(positionOf(begin(run(initPlayer(items), { type: 'skip' })))).toBeNull()
   })
 })

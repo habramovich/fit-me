@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { lowLungeHamstring } from '../exercises/data/low-lunge-hamstring'
 import { warriorTwo } from '../exercises/data/warrior-two'
 import type { Pose } from '../exercises/types'
 import { Figure } from './Figure'
@@ -283,5 +284,74 @@ describe('Figure: strap behind the body (018)', () => {
   it('is drawn in front or behind with the pose', () => {
     expect(placed(0)).toBe('in front')
     expect(placed(2)).toBe('behind')
+  })
+})
+
+describe('Figure: staying in a position (021)', () => {
+  const two = lowLungeHamstring.standard.figure
+  const rows = (c: HTMLElement) => ({
+    breath: c.querySelector('.fm-figure__breath')?.textContent,
+    caption: c.querySelector('figcaption')?.textContent,
+  })
+  const headIsAt = (c: HTMLElement, frame: number) => {
+    const [x, y] = two.keyframes[frame].head
+    return [...c.querySelectorAll('circle')].some(
+      (e) => Number(e.getAttribute('cx')) === x && Number(e.getAttribute('cy')) === y,
+    )
+  }
+  const play = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+
+  it('shows what comes next while in the first pose, in both styles', () => {
+    for (const style of ['classic', 'doodle'] as const) {
+      const { container } = render(<Figure spec={two} stay={0} figureStyle={style} />)
+      expect(rows(container)).toEqual({
+        breath: 'Stay here and breathe slowly',
+        caption: `Next: ${two.labels[0]}`,
+      })
+    }
+  })
+
+  it('has no caption in the second position, and keeps both rows', () => {
+    for (const style of ['classic', 'doodle'] as const) {
+      const { container } = render(<Figure spec={two} stay={1} figureStyle={style} />)
+      expect(rows(container)).toEqual({ breath: 'Stay here and breathe slowly', caption: '' })
+    }
+  })
+
+  it('stays in the first pose, then moves once to the second and stays', () => {
+    vi.useFakeTimers()
+    const { container, rerender } = render(<Figure spec={two} stay={0} pace="slow" />)
+    play(10_000)
+    expect(headIsAt(container, 0)).toBe(true)
+    rerender(<Figure spec={two} stay={1} pace="slow" />)
+    play(3000)
+    expect(headIsAt(container, 1)).toBe(true)
+    play(20_000)
+    expect(headIsAt(container, 1)).toBe(true)
+    vi.useRealTimers()
+  })
+
+  it('doesn’t move while it isn’t playing', () => {
+    vi.useFakeTimers()
+    const { container, rerender } = render(<Figure spec={two} stay={0} />)
+    rerender(<Figure spec={two} stay={1} playing={false} />)
+    play(5000)
+    expect(headIsAt(container, 0)).toBe(true)
+    vi.useRealTimers()
+  })
+
+  it('changes pose without the movement when motion is reduced', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const { container, rerender } = render(<Figure spec={two} stay={0} />)
+    rerender(<Figure spec={two} stay={1} />)
+    play(50)
+    expect(headIsAt(container, 1)).toBe(true)
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
   })
 })

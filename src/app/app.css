@@ -806,6 +806,39 @@
   margin: 0;
 }
 
+/* Repetitions or Timed (021): the segmented control takes its own line. */
+.dose-editor .segmented {
+  flex-basis: 100%;
+  border: 1px solid var(--border);
+}
+
+/* A position of a timed exercise: its picture beside the name and the seconds. */
+.stepper.stepper--pose {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 4px;
+  padding: 0;
+  border-bottom: none;
+}
+
+.stepper__pose {
+  grid-row: span 2;
+}
+
+.stepper__pose .fm-figure {
+  margin: 0;
+  background: var(--surface);
+  border-radius: 10px;
+}
+
+.stepper__adjust {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .dose-hint--out {
   color: var(--warm);
   font-weight: 600;

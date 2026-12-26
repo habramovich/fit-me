@@ -87,6 +87,19 @@ export function holdPhaseAt(elapsed: number, count: number, holdAt: number, timi
   return phaseAt(elapsed, count, timing)
 }
 
+/** How long the move between the two positions of a timed exercise takes (021). */
+export const STAY_MOVE_SECONDS = 1.5
+
+/**
+ * A two-pose figure that stays where it is asked to (021): in the first pose, or, `elapsed`
+ * seconds after being asked for the second, on the one move there and then in it.
+ */
+export function stayPhaseAt(elapsed: number, stay: 0 | 1): Phase {
+  if (stay === 0) return { transition: 0, k: 0, moving: false }
+  if (elapsed >= STAY_MOVE_SECONDS) return { transition: 1, k: 0, moving: false, held: true }
+  return { transition: 0, k: smoothstep(elapsed / STAY_MOVE_SECONDS), moving: true }
+}
+
 const lerp = (a: Point, b: Point, k: number): Point => [
   a[0] + (b[0] - a[0]) * k,
   a[1] + (b[1] - a[1]) * k,

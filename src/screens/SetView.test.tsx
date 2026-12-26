@@ -305,3 +305,95 @@ describe('SetView: Try something new (012)', () => {
     expect(screen.getByLabelText('How the set is balanced').textContent).not.toBe(before)
   })
 })
+
+describe('SetView: by time (021)', () => {
+  const lunge = real('low-lunge-hamstring', 'main')
+  const bridge = real('glute-bridge', 'main')
+  const plank = real('plank', 'main')
+
+  /** Renders the items with a provider that keeps edits, as the real one does. */
+  function renderItems(start: SetItem[]) {
+    const saveItems = vi.fn()
+    function Provider() {
+      const [items, setItems] = useState(start)
+      const value: SetsValue = {
+        sets: [{ ...set, items }],
+        create: vi.fn(() => 'new'),
+        saveItems: (_id, next) => {
+          saveItems(next)
+          setItems(next)
+        },
+        rename: vi.fn(),
+        remove: vi.fn(),
+      }
+      return (
+        <SetsContext.Provider value={value}>
+          <SetView id="s1" profile={DEFAULT_PROFILE} />
+        </SetsContext.Provider>
+      )
+    }
+    render(<Provider />)
+    const saved = () => saveItems.mock.lastCall![0] as SetItem[]
+    return { saveItems, saved }
+  }
+  const open = async (name: RegExp) => {
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name }))
+    return user
+  }
+
+  it('offers no choice for an exercise that can’t be done by time', async () => {
+    renderItems([plank])
+    await open(/change amount for Plank/)
+    expect(screen.queryByRole('button', { name: 'Timed' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'More seconds' })).toBeInTheDocument()
+  })
+
+  it('switches to two times and back, keeping the repetitions', async () => {
+    const { saveItems, saved } = renderItems([lunge])
+    expect(screen.getByText(/about 2 min/)).toBeInTheDocument()
+    const user = await open(/change amount for Low lunge/)
+    const choice = screen.getByRole('group', { name: 'How to do Low lunge to hamstring stretch' })
+    expect(within(choice).getByRole('button', { name: 'Repetitions' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await user.click(within(choice).getByRole('button', { name: 'Repetitions' }))
+    expect(saveItems).not.toHaveBeenCalled()
+
+    await user.click(within(choice).getByRole('button', { name: 'Timed' }))
+    expect(saved()).toEqual([{ ...lunge, timed: { first: 30, second: 30 } }])
+    expect(screen.getByRole('button', { name: /^30\s\+\s30\ss per side/ })).toBeInTheDocument()
+    expect(screen.getByText(/about 2 min/)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Hold each position instead of counting. The switch comes after 30 s, on each side.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More reps' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Recommended/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'More seconds, second position' }))
+    expect(saved()).toEqual([{ ...lunge, timed: { first: 30, second: 35 } }])
+    for (let n = 0; n < 12; n++)
+      await user.click(screen.getByRole('button', { name: 'More seconds, first position' }))
+    expect(saved()).toEqual([{ ...lunge, timed: { first: 90, second: 35 } }])
+    expect(screen.getByText(/about 4 min/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Repetitions' }))
+    expect(saved()).toEqual([lunge])
+    expect('timed' in saved()[0]).toBe(false)
+    expect(screen.getByRole('button', { name: /^5 per side/ })).toBeInTheDocument()
+  })
+
+  it('starts a strength move with a short first position, and stops at 10 seconds', async () => {
+    const { saved } = renderItems([bridge])
+    const user = await open(/change amount for Glute bridge/)
+    await user.click(screen.getByRole('button', { name: 'Timed' }))
+    expect(saved()).toEqual([{ ...bridge, timed: { first: 10, second: 20 } }])
+    expect(
+      screen.getByText('Hold each position instead of counting. The switch comes after 10 s.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Fewer seconds, first position' })).toBeDisabled()
+  })
+})

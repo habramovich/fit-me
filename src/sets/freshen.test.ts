@@ -558,3 +558,27 @@ describe('reviewSet (US3)', () => {
     expect(r.techniques).toEqual([])
   })
 })
+
+describe('a timed item (021)', () => {
+  const lunge: SetItem = {
+    ...item('low-lunge-hamstring', 'main'),
+    timed: { first: 150, second: 150 },
+  }
+  const set: TestSet = {
+    id: 'timed',
+    source: 'manual',
+    items: [item('cat-cow', 'warmup'), lunge, item('childs-pose', 'cooldown')],
+  }
+
+  it('is measured by its times', () => {
+    const main = reviewSet(set, allExercises, PROFILE).parts.find((p) => p.phase === 'main')!
+    expect(main.seconds).toBe(300 * 2 + 10)
+  })
+
+  it('is replaced by a counted item', () => {
+    const [first] = suggest(input(set, { marks: { 'low-lunge-hamstring': 'notForMe' } }))
+    expect(first.change.kind).toBe('replace')
+    expect(first.item.exerciseId).not.toBe('low-lunge-hamstring')
+    expect('timed' in first.item).toBe(false)
+  })
+})

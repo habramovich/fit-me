@@ -7,7 +7,15 @@ export interface SetItem {
   exerciseId: string
   version: VersionKey
   phase: Phase
+  /** The person's amount. It keeps the repetitions while the item is timed. */
   dose: Dose
+  /** Seconds in each of the two positions, when the person chose Timed (021, `timed.ts`). */
+  timed?: Timed
+}
+
+export interface Timed {
+  first: number
+  second: number
 }
 
 export const MAX_SET_ITEMS = 40

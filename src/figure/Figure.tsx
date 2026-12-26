@@ -4,6 +4,7 @@ import './Figure.css'
 import {
   BELL_REACH,
   HEAD_R,
+  STAY_MOVE_SECONDS,
   WIDTH,
   arrowPaths,
   bellAtPhase,
@@ -21,6 +22,7 @@ import {
   poseAt,
   ringDot,
   ringPaths,
+  stayPhaseAt,
   strapBehind,
   strapLines,
   timingFor,
@@ -32,6 +34,7 @@ import {
 import { useFigureStyle, type FigureStyle } from './style'
 
 const REDUCED_STEP_SECONDS = 2.5
+const STAY_NOTE = 'Stay here and breathe slowly'
 
 /** Doodle: the thin line has no thickness to reach a seat, so seats are drawn this much higher. */
 const DOODLE_SEAT_LIFT = 6
@@ -98,6 +101,11 @@ export interface FigureProps {
    * starts there, and no breath row or caption.
    */
   frame?: number
+  /**
+   * The key pose of a two-pose figure to stay in (021). Changing it from 0 to 1 plays the move
+   * between them once.
+   */
+  stay?: 0 | 1
 }
 
 export function Figure({
@@ -111,6 +119,7 @@ export function Figure({
   secondsPerRep,
   figureStyle,
   frame,
+  stay,
 }: FigureProps) {
   /** Small and still: a card thumbnail or a pose in the strip. */
   const compact = thumbnail || frame !== undefined
@@ -123,14 +132,20 @@ export function Figure({
   const animate = playing && !compact && still === undefined
   // A hold's clock stops at its pose, so a still figure doesn't re-render every frame.
   const holding = pace === 'hold'
-  const limit = holding && timing ? holdEntrySeconds(holdAt, timing) : Infinity
+  // Staying in the first position takes no time; going to the second takes one move.
+  const stayLimit = stay === 1 ? STAY_MOVE_SECONDS : 0
+  const limit =
+    stay !== undefined ? stayLimit : holding && timing ? holdEntrySeconds(holdAt, timing) : Infinity
   const elapsed = useAnimationClock(animate, limit)
 
   let phase: Phase
   if (frame !== undefined) phase = { transition: frame % n, k: 0, moving: true }
   else if (still !== undefined) phase = { transition: still % n, k: 0, moving: true }
   else if (thumbnail) phase = { transition: 0, k: 0, moving: false }
-  else if (holding && reduced) phase = { transition: holdAt % n, k: 0, moving: false, held: true }
+  // Reduced motion jumps, but still only while playing (the clock has moved).
+  else if (stay !== undefined) {
+    phase = stayPhaseAt(reduced && elapsed > 0 ? STAY_MOVE_SECONDS : elapsed, stay)
+  } else if (holding && reduced) phase = { transition: holdAt % n, k: 0, moving: false, held: true }
   else if (holding && timing) phase = holdPhaseAt(elapsed, n, holdAt, timing)
   else if (reduced) {
     phase = { transition: Math.floor(elapsed / REDUCED_STEP_SECONDS) % n, k: 0, moving: false }
@@ -177,9 +192,12 @@ export function Figure({
       strokeWidth="2"
     />
   )
-  // Once a hold is in its pose, there's no next move: just the breathing line.
-  const label = phase.held ? null : labelFor(spec, phase.transition)
-  const breath = phase.held ? undefined : breathFor(spec, phase.transition)
+  // Once a hold is in its pose, there's no next move: just the breathing line. A figure that
+  // stays names the move only while it waits in the first position (021), and the breath of
+  // each move gives way to a note about staying.
+  const label = phase.held || stay === 1 ? null : labelFor(spec, phase.transition)
+  const breath = phase.held || stay !== undefined ? undefined : breathFor(spec, phase.transition)
+  const note = stay !== undefined ? STAY_NOTE : breathing
 
   return (
     <figure
@@ -202,8 +220,8 @@ export function Figure({
               {phase.moving ? '' : 'Next: '}
               {breath === 'in' ? 'Breathe in' : 'Breathe out'}
             </span>
-          ) : breathing ? (
-            <span className="fm-breath fm-breath--note">{breathing}</span>
+          ) : note ? (
+            <span className="fm-breath fm-breath--note">{note}</span>
           ) : null}
         </div>
       )}

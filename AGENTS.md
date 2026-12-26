@@ -37,19 +37,24 @@ local work uses the emulators with project `demo-fitme`.
 - `src/figure/`: pure geometry (`geometry.ts`, tested) and the `<Figure>` SVG renderer; the
   optional pose strip (`PoseStrip.tsx`, `<Figure frame={i}>`, shown per the `showPoses` profile
   choice via `poses.ts`). The full figure keeps fixed-height breath and caption rows so the
-  player never jumps (011)
+  player never jumps (011). `stay` keeps a two-pose figure in one pose and moves it on request
+  (021)
 - `src/sets/`: pure set editing (`edit.ts`: order, parts, and the person's own reps, sets and
   seconds per item, 011; tested), `setMinutes`, and `freshen.ts` (012: "Try something new"
   suggestions that add or replace exercises while keeping a set balanced; reuses the planner's
   rules, pure and tested). Its panel is `src/screens/FreshenPanel.tsx`; `starters.ts` (013): the
-  eight ready-made starter sets, validated by `starters.test.ts`; screen `src/screens/Starters.tsx`
+  eight ready-made starter sets, validated by `starters.test.ts`; screen `src/screens/Starters.tsx`;
+  `timed.ts` (021): which versions a set item can do by time, with seconds for each of its two
+  positions. Read a set item's amount with `doseOf`, never `item.dose`, wherever it is shown,
+  measured or played
 - `src/planner/`: pure planner (`plan.ts`: make, swap, repair; tested), `useKeptPlan`; a position
   (019) limits every part of a session and never gives a harder version, and each session type
   lists the positions it can be planned in (`routines.ts`)
 - `src/player/`: pure player machine (tested; 014: a timed exercise opens on a `ready` view that
   waits for Start and counts no session time, then counts in 3-2-1; 015: a rep exercise has no
   ready view, it starts at once and ends with one Done (Not for me shows while it runs); and the rating is asked only for exercises never finished before unless the
-  profile's `askRating` is `all`), `usePlayer` (reads past sessions once for that), wake lock,
+  profile's `askRating` is `all`), `positionOf` (021: the position a two-position timed exercise
+  is in, worked out from the clock), `usePlayer` (reads past sessions once for that), wake lock,
   player screen (the cues and range sit behind How to; the figure is what shrinks on a short
   screen)
 - `src/sound/`: session music and cues (009): pure mood, composer and cue rules (tested), the
@@ -101,6 +106,8 @@ local work uses the emulators with project `demo-fitme`.
    version. Pace (Hold, Slow and controlled, Flowing, Brisk) comes from technique and dose
    (`paceOf`); set `pace` only for an exception. A hold stays on key pose 1 unless the figure
    sets `holdAt`; repetitions need `secondsPerRep`, which sets the figure's speed.
+   A slow repetition exercise with two key poses can be done by time in a set (021), so make
+   both poses ones a person can stay in.
    Three optional figure fields
    (`specs/018-back-batch/contracts/figure-additions.md`): `fi` in a pose's limbs (fingertips,
    only where the hand's direction matters; every key pose or none per side); `holdShare`

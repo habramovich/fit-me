@@ -466,3 +466,67 @@ describe('PlayerScreen rounds (018)', () => {
     expect(screen.queryByText(/^reps/)).not.toBeInTheDocument()
   })
 })
+
+describe('PlayerScreen two positions (021)', () => {
+  const lunge = getExercise('low-lunge-hamstring')!
+  const item = {
+    exerciseId: lunge.id,
+    version: 'standard' as const,
+    dose: {
+      kind: 'time' as const,
+      seconds: 30,
+      switchAt: 10,
+      range: [4, 8] as [number, number],
+      perSide: true,
+    },
+  }
+
+  function open(items: Parameters<typeof PlayerScreen>[0]['setItems'] = [item]) {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    render(
+      <SoundPrefsContext.Provider value={{ music: false, cues: false, setMusic: vi.fn() }}>
+        <MarksProvider uid="u1">
+          <PlayerScreen routine="set:x" setItems={items} uid="u1" />
+        </MarksProvider>
+      </SoundPrefsContext.Provider>,
+    )
+  }
+  const pass = (seconds: number) => act(() => void vi.advanceTimersByTime(seconds * 1000))
+  const caption = () => document.querySelector('figcaption')?.textContent
+
+  it('says when the switch comes, then that it is in the second position, on each side', () => {
+    open()
+    expect(screen.getByText('0:30')).toBeInTheDocument()
+    expect(screen.getByText('switch at 0:20 · per side')).toBeInTheDocument()
+    startTimed()
+    expect(screen.getByText('switch at 0:20 · side 1 of 2')).toBeInTheDocument()
+    expect(screen.getByLabelText('Pace: Hold')).toBeInTheDocument()
+    expect(screen.getByText('Stay here and breathe slowly')).toBeInTheDocument()
+    expect(caption()).toBe(`Next: ${lunge.standard.figure.labels[0]}`)
+    pass(10)
+    expect(screen.getByText('second position · side 1 of 2')).toBeInTheDocument()
+    expect(caption()).toBe('')
+    pass(20)
+    expect(screen.getByRole('dialog', { name: 'Switch sides' })).toBeInTheDocument()
+    pass(5)
+    expect(screen.getByText('switch at 0:20 · side 2 of 2')).toBeInTheDocument()
+    expect(caption()).toBe(`Next: ${lunge.standard.figure.labels[0]}`)
+  })
+
+  it('shows the person’s times and says to hold in How to', async () => {
+    open()
+    await act(async () => {})
+    expect(screen.getByText('10 s, then 20 s per side')).toBeInTheDocument()
+    expect(screen.getByText('Hold each position instead of counting.')).toBeInTheDocument()
+    expect(screen.queryByText(/recommended/)).not.toBeInTheDocument()
+  })
+
+  it('leaves a counted exercise as it was', async () => {
+    open([{ exerciseId: lunge.id, version: 'standard', dose: lunge.standard.dose }])
+    await act(async () => {})
+    expect(screen.getByText('reps per side')).toBeInTheDocument()
+    expect(screen.getByText('4–8 recommended')).toBeInTheDocument()
+    expect(screen.queryByText(/switch at|Hold each position/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Stay here and breathe slowly')).not.toBeInTheDocument()
+  })
+})

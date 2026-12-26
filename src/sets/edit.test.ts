@@ -147,3 +147,12 @@ describe('dose (011 US3)', () => {
     expect(withDose(base, 9, time)).toBe(base)
   })
 })
+
+describe('a timed item (021)', () => {
+  it('keeps its times when it moves', () => {
+    const timed = { first: 30, second: 45 }
+    const items = [{ ...it_('a', 'main'), timed }, it_('b', 'main')]
+    expect(moveDown(items, 0)[1].timed).toEqual(timed)
+    expect(moveTo(items, 0, 'cooldown', 0)[1].timed).toEqual(timed)
+  })
+})

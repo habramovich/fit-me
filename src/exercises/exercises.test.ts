@@ -246,6 +246,17 @@ describe('helpers', () => {
     )
   })
 
+  it('formats a timed two-position dose with its own times (021)', () => {
+    const d: TimeDose = { kind: 'time', seconds: 75, switchAt: 30, range: [4, 8], perSide: true }
+    expect(formatDose(d)).toBe('30\u00a0+\u00a045\u00a0s per side')
+    expect(formatRange(d)).toBe('30 s, then 45 s per side')
+    expect(formatDose({ ...d, perSide: false })).toBe('30\u00a0+\u00a045\u00a0s')
+    expect(formatRange({ ...d, perSide: false })).toBe('30 s, then 45 s')
+    const v = getExercise('low-lunge-hamstring')!.standard
+    const plain: TimeDose = { kind: 'time', seconds: 75, range: [4, 8], perSide: true }
+    expect(estimateSeconds({ ...v, dose: d })).toBe(estimateSeconds({ ...v, dose: plain }))
+  })
+
   it('estimates time including both sides and rests', () => {
     const v = allExercises.find((e) => e.id === 'dead-bug')!.standard
     // 8 reps × 2 sets × 2 sides × 4 s + 20 s rest + 10 s transition

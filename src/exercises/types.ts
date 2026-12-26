@@ -99,6 +99,11 @@ export interface RepsDose {
 export interface TimeDose {
   kind: 'time'
   seconds: number
+  /**
+   * For an exercise with two positions done by time (021): the seconds in the first one; the
+   * second takes the rest of `seconds`. Only set items get it, never the library.
+   */
+  switchAt?: number
   range: [number, number]
   perSide: boolean
 }
