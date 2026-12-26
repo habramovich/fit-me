@@ -13,6 +13,8 @@ export interface PlansValue {
   /** Changes a plan's items (Swap, repair) and notes. */
   setItems: (id: string, items: KeptItem[], notes: string[]) => void
   viewed: (id: string) => void
+  /** Removes a plan from Today (020). */
+  dismiss: (id: string) => void
 }
 
 export const PlansContext = createContext<PlansValue>({
@@ -22,6 +24,7 @@ export const PlansContext = createContext<PlansValue>({
   put: () => {},
   setItems: () => {},
   viewed: () => {},
+  dismiss: () => {},
 })
 
 export function usePlans(): PlansValue {

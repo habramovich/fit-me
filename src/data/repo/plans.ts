@@ -136,6 +136,11 @@ export function markPlanViewed(uid: string, id: string): void {
   )
 }
 
+/** The person removed the plan (020): used up, with no session, so the next one is new. */
+export function dismissPlan(uid: string, id: string): void {
+  void updateDoc(doc(db, 'users', uid, 'plans', id), { usedAt: serverTimestamp() }).catch(() => {})
+}
+
 export function markPlanUsed(uid: string, id: string, sessionId: string): void {
   void updateDoc(doc(db, 'users', uid, 'plans', id), {
     usedAt: serverTimestamp(),

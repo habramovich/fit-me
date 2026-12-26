@@ -36,7 +36,7 @@ export function Today({ name, profile }: { name: string; profile: Profile }) {
     pick.minutes ??
     (choice && routine === choice.routine ? choice.minutes : profile.routineMinutes[routine])
   const { sets, create } = useSets()
-  const { latestUnused: kept } = usePlans()
+  const { latestUnused: kept, dismiss } = usePlans()
 
   // A focus (013) is the person's own pick; it survives changing the session type or the time. Cardio
   // has no focus: it neither shows the choice nor sends one.
@@ -102,6 +102,15 @@ export function Today({ name, profile }: { name: string; profile: Profile }) {
             <a className="btn btn--outline" href={href({ name: 'plan', plan: keptParams(kept) })}>
               Review
             </a>
+            <button
+              type="button"
+              className="btn btn--link"
+              onClick={() => {
+                if (window.confirm('Remove this planned session?')) dismiss(kept.id)
+              }}
+            >
+              Remove
+            </button>
           </div>
         </section>
       )}

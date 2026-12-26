@@ -160,6 +160,7 @@ describe('Today: focus and starter sets (013)', () => {
       put: () => {},
       setItems: () => {},
       viewed: () => {},
+      dismiss: () => {},
     }
     render(
       <PlansContext.Provider value={value}>
@@ -257,6 +258,7 @@ describe('Today: position (019)', () => {
       put: () => {},
       setItems: () => {},
       viewed: () => {},
+      dismiss: () => {},
     }
     render(
       <PlansContext.Provider value={value}>
@@ -270,5 +272,48 @@ describe('Today: position (019)', () => {
         expect.stringContaining('p=standing'),
       )
     }
+  })
+})
+
+describe('Today: removing the planned session (020)', () => {
+  const plan: KeptPlan = {
+    id: 'strength-20',
+    routine: 'strength',
+    minutes: 20,
+    focus: 'full',
+    position: 'any',
+    generation: 0,
+    items: [],
+    notes: [],
+    shortOfTime: false,
+    plannedAt: NOW,
+    viewedAt: NOW,
+    usedAt: null,
+    sessionId: null,
+  }
+
+  it('removes it only once confirmed', async () => {
+    state.value = schedule([])
+    const dismiss = vi.fn()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+    const value: PlansValue = {
+      uid: 'u',
+      plans: [plan],
+      latestUnused: plan,
+      put: () => {},
+      setItems: () => {},
+      viewed: () => {},
+      dismiss,
+    }
+    render(
+      <PlansContext.Provider value={value}>
+        <Today name="Ann" profile={DEFAULT_PROFILE} />
+      </PlansContext.Provider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(dismiss).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(dismiss).toHaveBeenCalledWith('strength-20')
+    confirm.mockRestore()
   })
 })
