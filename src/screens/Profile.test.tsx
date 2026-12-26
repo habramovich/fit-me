@@ -90,6 +90,26 @@ describe('Profile: sound (009)', () => {
     expect(saveProfile).toHaveBeenCalledWith('u1', { soundCues: false })
   })
 
+  it('lets music follow each exercise or the whole session (023)', async () => {
+    const u = userEvent.setup()
+    render(<Profile user={user} record={null} profile={DEFAULT_PROFILE} />)
+    const group = screen.getByRole('group', { name: 'Music follows' })
+    expect(within(group).getByRole('button', { name: 'Each exercise' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByText(/Music suits each exercise/)).toBeInTheDocument()
+    await u.click(within(group).getByRole('button', { name: 'Whole session' }))
+    expect(saveProfile).toHaveBeenCalledExactlyOnceWith('u1', { musicFollows: 'session' })
+  })
+
+  it('explains the whole-session choice when chosen (023)', () => {
+    const profile = { ...DEFAULT_PROFILE, musicFollows: 'session' as const }
+    render(<Profile user={user} record={null} profile={profile} />)
+    expect(screen.getByText(/One mood from start to end/)).toBeInTheDocument()
+    expect(screen.queryByText(/Music suits each exercise/)).not.toBeInTheDocument()
+  })
+
   it('plays samples and links to song ideas', async () => {
     const u = userEvent.setup()
     render(<Profile user={user} record={null} profile={DEFAULT_PROFILE} />)

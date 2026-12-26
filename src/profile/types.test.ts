@@ -91,3 +91,21 @@ describe('withDefaults: askRating (014)', () => {
     expect(withDefaults(stored).askRating).toBe('new')
   })
 })
+
+describe('withDefaults: musicFollows (023)', () => {
+  it('follows each exercise by default', () => {
+    expect(DEFAULT_PROFILE.musicFollows).toBe('exercise')
+    expect(withDefaults(null).musicFollows).toBe('exercise')
+    expect(withDefaults({ sessionMusic: true }).musicFollows).toBe('exercise')
+  })
+
+  it('keeps a stored choice', () => {
+    expect(withDefaults({ musicFollows: 'session' }).musicFollows).toBe('session')
+    expect(withDefaults({ musicFollows: 'exercise' }).musicFollows).toBe('exercise')
+  })
+
+  it('reads an unknown value as each exercise', () => {
+    const stored = { musicFollows: 'fixed' } as unknown as Partial<Profile>
+    expect(withDefaults(stored).musicFollows).toBe('exercise')
+  })
+})

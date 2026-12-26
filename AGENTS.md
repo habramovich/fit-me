@@ -62,7 +62,9 @@ local work uses the emulators with project `demo-fitme`.
   player screen (the cues and range sit behind How to; the figure is what shrinks on a short
   screen)
 - `src/sound/`: session music and cues (009): pure mood, composer and cue rules (tested), the
-  Web Audio engine (checked by ear), song ideas; `src/player/useSessionSound.ts` drives them
+  Web Audio engine (checked by ear), song ideas; `src/player/useSessionSound.ts` drives them. Music
+  follows the exercise on screen (`exerciseMood`) or, by the profile's `musicFollows`, keeps one
+  mood for the session (`moodFor`); the engine has one track per mood so two can overlap (023)
 - `src/schedule/`: Schedule (010): pure week rules (occurrences, today's entries, planned
   choice, class covers for the planner, validation; tested), `useToday`; provider in
   `src/app/schedule.tsx`, screens `Schedule` and `ScheduleItemForm`

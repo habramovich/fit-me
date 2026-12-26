@@ -19,7 +19,7 @@ import { PoseStripIfShown, PosesToggle } from '../figure/PoseStrip'
 import { usePosesPref } from '../figure/poses'
 import { PaceTag, TechniqueTag } from '../screens/parts'
 import { setAudioWanted, unlockAudio } from '../sound/engine'
-import { moodFor } from '../sound/mood'
+import { exerciseMood, moodFor } from '../sound/mood'
 import { useSoundPrefs } from '../sound/prefs'
 import { isFirstTime, positionOf, summary } from './machine'
 import { usePlayer } from './usePlayer'
@@ -86,9 +86,12 @@ export function PlayerScreen({
   const sessionRoutine = routine === 'plan' && plan ? `plan:${plan.routine}` : routine
 
   const { state, dispatch, wakeLock } = usePlayer(items, sessionRoutine, uid, askRating, planId)
-  // Music (009): the mood is fixed when the player opens, like the routine.
-  const [mood] = useState(() => moodFor(sessionRoutine, items))
-  const { music, setMusic } = useSoundPrefs()
+  // Music (009, 023): the mood of the exercise on screen, or one for the whole session, fixed when
+  // the player opens. The choice is read each time, as the profile may load after that.
+  const [sessionMood] = useState(() => moodFor(sessionRoutine, items))
+  const { music, setMusic, musicFollows } = useSoundPrefs()
+  const mood =
+    musicFollows === 'session' ? sessionMood : exerciseMood(state.items[state.index]?.exerciseId)
   const poses = usePosesPref()
   const sound = useSessionSound(state, mood)
 

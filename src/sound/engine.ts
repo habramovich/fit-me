@@ -15,7 +15,7 @@ const SCHEDULE_EVERY_MS = 50
 
 interface Engine {
   ctx: AudioContext
-  /** Fades the music in and out. */
+  /** All moods' tracks, at the music level. */
   music: GainNode
   /** Dips the music while a cue plays. */
   duck: GainNode
@@ -70,7 +70,7 @@ function getEngine(): Engine | null {
   master.connect(limiter)
   const duck = gainNode(ctx, 1)
   duck.connect(master)
-  const music = gainNode(ctx, 0)
+  const music = gainNode(ctx, MUSIC_LEVEL)
   music.connect(duck)
   const reverb = ctx.createConvolver()
   reverb.buffer = impulse(ctx, 2.5)
@@ -122,12 +122,22 @@ export function audioRunning(): boolean {
 
 const freq = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 
-/** Live sources, so stopping the music can silence notes already scheduled. */
-const live = new Set<AudioScheduledSourceNode>()
+/** One mood's music while it plays: its own fader, timer and notes, so two moods can overlap. */
+interface Track {
+  mood: Mood
+  composer: Composer
+  gain: GainNode
+  nextBarAt: number
+  timer: number
+  /** Live sources, so stopping the track can silence notes already scheduled. */
+  live: Set<AudioScheduledSourceNode>
+  /** Set while the track fades out: when it ends (context time) and the timeout that ends it. */
+  stop: { at: number; timeout: number } | null
+}
 
-function track(src: AudioScheduledSourceNode, stopAt: number) {
-  live.add(src)
-  src.onended = () => live.delete(src)
+function hold(t: Track, src: AudioScheduledSourceNode, stopAt: number) {
+  t.live.add(src)
+  src.onended = () => t.live.delete(src)
   src.stop(stopAt)
 }
 
@@ -156,7 +166,7 @@ function strike(ctx: AudioContext, at: number, peak: number, decay: number): Gai
   return g
 }
 
-function playNote(e: Engine, ev: NoteEvent, at: number, secondsPerBeat: number) {
+function playNote(e: Engine, t: Track, ev: NoteEvent, at: number, secondsPerBeat: number) {
   const { ctx } = e
   const dur = ev.beats * secondsPerBeat
   const hz = freq(ev.midi)
@@ -170,57 +180,57 @@ function playNote(e: Engine, ev: NoteEvent, at: number, secondsPerBeat: number) 
       env.gain.linearRampToValueAtTime(ev.velocity * 0.09, at + attack)
       env.gain.setValueAtTime(ev.velocity * 0.09, at + dur)
       env.gain.linearRampToValueAtTime(0, end)
-      filter.connect(env).connect(e.music)
+      filter.connect(env).connect(t.gain)
       const a = osc(ctx, 'triangle', hz, at)
       const b = osc(ctx, 'sawtooth', hz, at)
       b.detune.value = 7
       const bLevel = gainNode(ctx, 0.25)
       a.connect(filter)
       b.connect(bLevel).connect(filter)
-      track(a, end)
-      track(b, end)
+      hold(t, a, end)
+      hold(t, b, end)
       break
     }
     case 'bell': {
       const decay = dur + 1
       const env = strike(ctx, at, ev.velocity * 0.16, decay)
-      env.connect(e.music)
+      env.connect(t.gain)
       const a = osc(ctx, 'sine', hz, at)
       const b = osc(ctx, 'sine', hz * 2.76, at)
       const bLevel = gainNode(ctx, 0.12)
       a.connect(env)
       b.connect(bLevel).connect(env)
-      track(a, at + decay)
-      track(b, at + decay)
+      hold(t, a, at + decay)
+      hold(t, b, at + decay)
       break
     }
     case 'pluck': {
       const decay = Math.min(1, dur + 0.3)
       const env = strike(ctx, at, ev.velocity * 0.13, decay)
       const filter = lowpass(ctx, 2200)
-      filter.connect(env).connect(e.music)
+      filter.connect(env).connect(t.gain)
       const a = osc(ctx, 'triangle', hz, at)
       a.connect(filter)
-      track(a, at + decay)
+      hold(t, a, at + decay)
       break
     }
     case 'bass': {
       const decay = dur + 0.1
       const env = strike(ctx, at, ev.velocity * 0.28, decay)
       const filter = lowpass(ctx, 500)
-      filter.connect(env).connect(e.music)
+      filter.connect(env).connect(t.gain)
       const a = osc(ctx, 'triangle', hz, at)
       a.connect(filter)
-      track(a, at + decay)
+      hold(t, a, at + decay)
       break
     }
     case 'kick': {
       const env = strike(ctx, at, ev.velocity * 0.45, 0.28)
-      env.connect(e.music)
+      env.connect(t.gain)
       const a = osc(ctx, 'sine', 120, at)
       a.frequency.exponentialRampToValueAtTime(45, at + 0.12)
       a.connect(env)
-      track(a, at + 0.3)
+      hold(t, a, at + 0.3)
       break
     }
     case 'shaker': {
@@ -228,12 +238,12 @@ function playNote(e: Engine, ev: NoteEvent, at: number, secondsPerBeat: number) 
       const filter = ctx.createBiquadFilter()
       filter.type = 'highpass'
       filter.frequency.value = 6000
-      filter.connect(env).connect(e.music)
+      filter.connect(env).connect(t.gain)
       const src = ctx.createBufferSource()
       src.buffer = e.noise
       src.connect(filter)
       src.start(at, Math.random() * 0.5)
-      track(src, at + 0.08)
+      hold(t, src, at + 0.08)
       break
     }
   }
@@ -241,77 +251,103 @@ function playNote(e: Engine, ev: NoteEvent, at: number, secondsPerBeat: number) 
 
 // ---- Music ----
 
-/** One composer per mood for the app's lifetime, so pausing and resuming carries on. */
+const FADE_IN = 1
+/** How long the old mood takes to leave when another takes over (023: done within 3 s). */
+const CROSSFADE_OUT = 1.5
+
+/** One composer per mood for the app's lifetime, so a mood carries on where it left off. */
 const composers: Partial<Record<Mood, Composer>> = {}
-let playing: { mood: Mood; composer: Composer; nextBarAt: number; timer: number } | null = null
-let haltTimer: number | undefined
+/** The moods sounding now: one, or more while one fades into another. */
+const tracks = new Map<Mood, Track>()
 let previewTimer: number | undefined
 
-function fadeMusic(e: Engine, to: number, seconds: number) {
-  const g = e.music.gain
+function ramp(e: Engine, gain: GainNode, to: number, seconds: number) {
+  const g = gain.gain
   const now = e.ctx.currentTime
   g.cancelScheduledValues(now)
   g.setValueAtTime(g.value, now)
   g.linearRampToValueAtTime(to, now + seconds)
 }
 
-function schedule() {
+function schedule(t: Track) {
   const e = engine
-  if (!e || !playing) return
+  if (!e) return
   const { ctx } = e
   // After the context was suspended, don't race through the bars it missed.
-  if (playing.nextBarAt < ctx.currentTime) playing.nextBarAt = ctx.currentTime + 0.05
-  const secondsPerBeat = 60 / playing.composer.bpm
-  while (playing.nextBarAt < ctx.currentTime + LOOKAHEAD) {
-    for (const ev of playing.composer.nextBar())
-      playNote(e, ev, playing.nextBarAt + ev.beat * secondsPerBeat, secondsPerBeat)
-    playing.nextBarAt += playing.composer.secondsPerBar
+  if (t.nextBarAt < ctx.currentTime) t.nextBarAt = ctx.currentTime + 0.05
+  const secondsPerBeat = 60 / t.composer.bpm
+  while (t.nextBarAt < ctx.currentTime + LOOKAHEAD) {
+    for (const ev of t.composer.nextBar())
+      playNote(e, t, ev, t.nextBarAt + ev.beat * secondsPerBeat, secondsPerBeat)
+    t.nextBarAt += t.composer.secondsPerBar
   }
 }
 
-function halt() {
-  if (playing) window.clearInterval(playing.timer)
-  playing = null
+function halt(t: Track) {
+  window.clearInterval(t.timer)
   const now = engine?.ctx.currentTime ?? 0
-  for (const src of live) {
+  for (const src of t.live) {
     try {
       src.stop(now)
     } catch {
       // Already stopped.
     }
   }
-  live.clear()
+  t.live.clear()
+  t.gain.disconnect()
+  tracks.delete(t.mood)
 }
 
-/** Plays music in a mood, fading in over a second; continues where that mood left off. */
+/** Fades a track out, then drops it. A fade already under way is only ever shortened. */
+function fadeOut(e: Engine, t: Track, seconds: number) {
+  const at = e.ctx.currentTime + seconds
+  if (t.stop) {
+    if (t.stop.at <= at) return
+    window.clearTimeout(t.stop.timeout)
+  }
+  ramp(e, t.gain, 0, seconds)
+  t.stop = { at, timeout: window.setTimeout(() => halt(t), seconds * 1000 + 100) }
+}
+
+function makeTrack(e: Engine, mood: Mood): Track {
+  const gain = gainNode(e.ctx, 0)
+  gain.connect(e.music)
+  const t: Track = {
+    mood,
+    composer: (composers[mood] ??= makeComposer(mood, Math.floor(Math.random() * 2 ** 31))),
+    gain,
+    nextBarAt: e.ctx.currentTime + 0.1,
+    timer: 0,
+    live: new Set(),
+    stop: null,
+  }
+  t.timer = window.setInterval(() => schedule(t), SCHEDULE_EVERY_MS)
+  tracks.set(mood, t)
+  schedule(t)
+  return t
+}
+
+/** Plays music in a mood, fading in over a second while any other mood fades out. */
 export function startMusic(mood: Mood): void {
   const e = getEngine()
   if (!e) return
   if (e.ctx.state !== 'running') e.ctx.resume().catch(() => {})
-  window.clearTimeout(haltTimer)
   window.clearTimeout(previewTimer)
-  if (playing && playing.mood !== mood) halt()
-  if (!playing) {
-    const composer = (composers[mood] ??= makeComposer(mood, Math.floor(Math.random() * 2 ** 31)))
-    playing = {
-      mood,
-      composer,
-      nextBarAt: e.ctx.currentTime + 0.1,
-      timer: window.setInterval(schedule, SCHEDULE_EVERY_MS),
-    }
-    schedule()
+  for (const other of tracks.values()) if (other.mood !== mood) fadeOut(e, other, CROSSFADE_OUT)
+  const t = tracks.get(mood) ?? makeTrack(e, mood)
+  if (t.stop) {
+    window.clearTimeout(t.stop.timeout)
+    t.stop = null
   }
-  fadeMusic(e, MUSIC_LEVEL, 1)
+  ramp(e, t.gain, 1, FADE_IN)
 }
 
-/** Fades the music out, then stops scheduling. */
+/** Fades all music out, then stops scheduling. */
 export function stopMusic(fadeSeconds: number): void {
   const e = engine
   window.clearTimeout(previewTimer)
-  if (!e || !playing) return
-  fadeMusic(e, 0, fadeSeconds)
-  window.clearTimeout(haltTimer)
-  haltTimer = window.setTimeout(halt, fadeSeconds * 1000 + 100)
+  if (!e) return
+  for (const t of tracks.values()) fadeOut(e, t, fadeSeconds)
 }
 
 /** A few seconds of a mood, for Profile. */

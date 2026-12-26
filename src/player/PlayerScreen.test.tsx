@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MarksProvider } from '../app/marks'
 import { allExercises, cautionOf, getExercise } from '../exercises'
-import type { HomeEquipment } from '../profile/types'
+import type { HomeEquipment, MusicFollows } from '../profile/types'
 import { SoundPrefsContext } from '../sound/prefs'
 import { PlayerScreen } from './PlayerScreen'
 
@@ -33,7 +33,12 @@ vi.mock('../sound/engine', () => engine)
 function renderPlayer(
   routine: string,
   version?: string,
-  sound = { music: false, cues: false, setMusic: vi.fn() },
+  sound = {
+    music: false,
+    cues: false,
+    musicFollows: 'exercise' as MusicFollows,
+    setMusic: vi.fn(),
+  },
   askRating?: 'new' | 'all',
   equipment?: HomeEquipment[],
 ) {
@@ -238,7 +243,12 @@ describe('PlayerScreen ready view (014, timed exercises only since 015)', () => 
 })
 
 describe('PlayerScreen asking how it went (014)', () => {
-  const noSound = { music: false, cues: false, setMusic: vi.fn() }
+  const noSound = {
+    music: false,
+    cues: false,
+    musicFollows: 'exercise' as MusicFollows,
+    setMusic: vi.fn(),
+  }
 
   it('skips the question for an exercise done before', async () => {
     sessions.doneExercises.mockResolvedValueOnce(['glute-bridge'])
@@ -391,7 +401,12 @@ describe('PlayerScreen gear line (017)', () => {
 })
 
 describe('PlayerScreen sound (009)', () => {
-  const on = (music: boolean, cues: boolean) => ({ music, cues, setMusic: vi.fn() })
+  const on = (music: boolean, cues: boolean, musicFollows: MusicFollows = 'exercise') => ({
+    music,
+    cues,
+    musicFollows,
+    setMusic: vi.fn(),
+  })
 
   it('plays no music when music is off', () => {
     renderPlayer('single:glute-bridge')
@@ -484,7 +499,14 @@ describe('PlayerScreen two positions (021)', () => {
   function open(items: Parameters<typeof PlayerScreen>[0]['setItems'] = [item]) {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
     render(
-      <SoundPrefsContext.Provider value={{ music: false, cues: false, setMusic: vi.fn() }}>
+      <SoundPrefsContext.Provider
+        value={{
+          music: false,
+          cues: false,
+          musicFollows: 'exercise' as MusicFollows,
+          setMusic: vi.fn(),
+        }}
+      >
         <MarksProvider uid="u1">
           <PlayerScreen routine="set:x" setItems={items} uid="u1" />
         </MarksProvider>
@@ -528,5 +550,101 @@ describe('PlayerScreen two positions (021)', () => {
     expect(screen.getByText('4–8 recommended')).toBeInTheDocument()
     expect(screen.queryByText(/switch at|Hold each position/)).not.toBeInTheDocument()
     expect(screen.queryByText('Stay here and breathe slowly')).not.toBeInTheDocument()
+  })
+})
+
+describe('PlayerScreen: music follows the exercise (023)', () => {
+  const sound = (musicFollows: MusicFollows = 'exercise', music = true) => ({
+    music,
+    cues: false,
+    musicFollows,
+    setMusic: vi.fn(),
+  })
+  const item = (id: string) => {
+    const exercise = getExercise(id)!
+    return { exerciseId: id, version: 'standard' as const, dose: exercise.standard.dose }
+  }
+  // A stretch, cardio (timed), then two strength exercises counted in repetitions.
+  const items = ['cat-cow', 'march-in-place', 'glute-bridge', 'glute-bridge'].map(item)
+
+  function calmPlan(prefs: ReturnType<typeof sound>) {
+    const ui = (value: typeof prefs) => (
+      <SoundPrefsContext.Provider value={value}>
+        <MarksProvider uid="u1">
+          <PlayerScreen
+            routine="plan"
+            plan={{ routine: 'calm', minutes: 10 }}
+            setItems={items}
+            uid="u1"
+          />
+        </MarksProvider>
+      </SoundPrefsContext.Provider>
+    )
+    const { rerender } = render(ui(prefs))
+    return (next: typeof prefs) => rerender(ui(next))
+  }
+  const press = (user: ReturnType<typeof userEvent.setup>, name: string | RegExp) =>
+    user.click(screen.getByRole('button', { name }))
+
+  it('plays the mood of each exercise as it opens, before Start on a timed one', async () => {
+    const user = userEvent.setup()
+    calmPlan(sound())
+    expect(engine.startMusic).toHaveBeenLastCalledWith('calm')
+    await press(user, 'Skip exercise')
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument()
+    expect(engine.startMusic).toHaveBeenLastCalledWith('upbeat')
+    await press(user, 'Skip exercise')
+    expect(engine.startMusic).toHaveBeenLastCalledWith('steady')
+  })
+
+  it('leaves the music alone for the rating question and the same mood again', async () => {
+    const user = userEvent.setup()
+    calmPlan(sound())
+    await press(user, 'Skip exercise')
+    await press(user, 'Skip exercise')
+    engine.startMusic.mockClear()
+    engine.stopMusic.mockClear()
+    await press(user, 'Done')
+    expect(screen.getByRole('button', { name: /Just right/ })).toBeInTheDocument()
+    expect(engine.startMusic).not.toHaveBeenCalled()
+    await press(user, /Just right/)
+    // The second glute bridge: still Steady.
+    expect(engine.startMusic).not.toHaveBeenCalled()
+    expect(engine.stopMusic).not.toHaveBeenCalled()
+  })
+
+  it('comes back in the new mood after a skip while paused, and follows Back', async () => {
+    const user = userEvent.setup()
+    calmPlan(sound())
+    await press(user, 'Skip exercise')
+    await press(user, 'Skip exercise')
+    await press(user, 'Pause')
+    engine.startMusic.mockClear()
+    await press(user, 'Previous exercise')
+    expect(engine.startMusic).toHaveBeenLastCalledWith('upbeat')
+    await press(user, 'Previous exercise')
+    expect(engine.startMusic).toHaveBeenLastCalledWith('calm')
+  })
+
+  it('starts in the mood of the exercise on screen when turned on mid-session', async () => {
+    const user = userEvent.setup()
+    const update = calmPlan(sound('exercise', false))
+    await press(user, 'Skip exercise')
+    expect(engine.startMusic).not.toHaveBeenCalled()
+    update(sound())
+    expect(engine.startMusic).toHaveBeenCalledExactlyOnceWith('upbeat')
+  })
+
+  it('keeps the session mood throughout when chosen, also if it arrives late', async () => {
+    const user = userEvent.setup()
+    const update = calmPlan(sound())
+    await press(user, 'Skip exercise')
+    update(sound('session'))
+    expect(engine.startMusic).toHaveBeenLastCalledWith('calm')
+    engine.startMusic.mockClear()
+    engine.stopMusic.mockClear()
+    await press(user, 'Skip exercise')
+    expect(engine.startMusic).not.toHaveBeenCalled()
+    expect(engine.stopMusic).not.toHaveBeenCalled()
   })
 })
