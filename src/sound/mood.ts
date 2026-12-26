@@ -1,4 +1,5 @@
-// Music mood of a session (009, research R2): from the routine for a plan, else from the exercises.
+// Music mood (009, 023): of the exercise on screen (`exerciseMood`), or one for a whole session
+// (`moodFor`): from the routine for a plan, else from the exercises.
 import { getExercise } from '../exercises'
 import type { Technique } from '../exercises/types'
 import type { RoutineId } from '../profile/types'
@@ -25,6 +26,12 @@ const TECHNIQUE_MOOD: Record<Technique, Mood> = {
   stretching: 'calm',
   strength: 'steady',
   cardio: 'upbeat',
+}
+
+/** The mood of one exercise's technique; calm when there is no such exercise. */
+export function exerciseMood(exerciseId: string | undefined): Mood {
+  const exercise = exerciseId === undefined ? undefined : getExercise(exerciseId)
+  return exercise ? TECHNIQUE_MOOD[exercise.technique] : 'calm'
 }
 
 /**

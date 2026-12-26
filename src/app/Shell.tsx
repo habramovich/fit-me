@@ -48,9 +48,10 @@ export function Shell({ user, record }: { user: SessionUser; record: UserRecord 
     () => ({
       music: profile.sessionMusic,
       cues: profile.soundCues,
+      musicFollows: profile.musicFollows,
       setMusic: (on) => void saveProfile(user.uid, { sessionMusic: on }).catch(() => {}),
     }),
-    [profile.sessionMusic, profile.soundCues, user.uid],
+    [profile.sessionMusic, profile.soundCues, profile.musicFollows, user.uid],
   )
   useEffect(() => setAudioWanted(sound.music || sound.cues), [sound.music, sound.cues])
   const poses: PosesPref = useMemo(

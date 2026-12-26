@@ -42,6 +42,8 @@ export interface Profile {
   figureStyle: FigureStyle
   /** Generated music in the player (009). */
   sessionMusic: boolean
+  /** Music follows each exercise, or keeps one mood for the whole session (023). */
+  musicFollows: MusicFollows
   /** Sound cues in the player (009). */
   soundCues: boolean
   /** The still row of key poses under the figure (011); hidden by default. */
@@ -49,6 +51,8 @@ export interface Profile {
   /** Ask how it went after an exercise (014): new exercises only, or every one. */
   askRating: AskRating
 }
+
+export type MusicFollows = 'exercise' | 'session'
 
 /** When the player asks "too easy / just right / too hard" (014). */
 export type AskRating = 'new' | 'all'
@@ -78,6 +82,7 @@ export const DEFAULT_PROFILE: Profile = {
   weeklyMinutes: 90,
   figureStyle: 'classic',
   sessionMusic: false,
+  musicFollows: 'exercise',
   soundCues: true,
   showPoses: false,
   askRating: 'new',
@@ -105,6 +110,8 @@ export function withDefaults(stored: Partial<Profile> | null | undefined): Profi
       ? (p.figureStyle as FigureStyle)
       : 'classic',
     sessionMusic: bool(p.sessionMusic, DEFAULT_PROFILE.sessionMusic),
+    // Missing or any other value reads as the default: each exercise.
+    musicFollows: p.musicFollows === 'session' ? 'session' : 'exercise',
     soundCues: bool(p.soundCues, DEFAULT_PROFILE.soundCues),
     showPoses: bool(p.showPoses, DEFAULT_PROFILE.showPoses),
     // Missing or any other value reads as the default: new exercises only.

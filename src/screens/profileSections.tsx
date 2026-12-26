@@ -20,6 +20,7 @@ import {
   type AgeRange,
   type Amount,
   type AskRating,
+  type MusicFollows,
   type Goal,
   type HomeEquipment,
   type Profile,
@@ -262,6 +263,17 @@ const ON_OFF: OnOff[] = ['off', 'on']
 const ON_OFF_LABEL: Record<OnOff, string> = { off: 'Off', on: 'On' }
 const onOff = (b: boolean): OnOff => (b ? 'on' : 'off')
 
+const MUSIC_FOLLOWS: MusicFollows[] = ['exercise', 'session']
+const MUSIC_FOLLOWS_LABEL: Record<MusicFollows, string> = {
+  exercise: 'Each exercise',
+  session: 'Whole session',
+}
+const MUSIC_FOLLOWS_HINT: Record<MusicFollows, string> = {
+  exercise: 'Music suits each exercise: Upbeat for cardio, Steady for strength, Calm for the rest.',
+  session:
+    'One mood from start to end: Calm for calm mornings and weekends, Steady for desk breaks and strength, Upbeat for cardio. A saved set takes the mood of most of its exercises.',
+}
+
 /** Sound (009): music and cues in the player, previews, and song ideas. */
 export function SoundSection({ profile, onChange }: SectionProps) {
   return (
@@ -279,6 +291,16 @@ export function SoundSection({ profile, onChange }: SectionProps) {
           />
         </div>
         <div className="row-control">
+          <span>Music follows</span>
+          <Segmented
+            label="Music follows"
+            options={MUSIC_FOLLOWS}
+            labels={MUSIC_FOLLOWS_LABEL}
+            value={profile.musicFollows}
+            onChange={(v) => onChange({ musicFollows: v })}
+          />
+        </div>
+        <div className="row-control">
           <span>Sound cues</span>
           <Segmented
             label="Sound cues"
@@ -290,9 +312,8 @@ export function SoundSection({ profile, onChange }: SectionProps) {
         </div>
       </div>
       <p className="muted small">
-        Music suits the session: Calm for calm mornings and weekends, Steady for desk breaks and
-        strength, Upbeat for cardio. Cues count you in after Start, chime as a countdown ends, and
-        mark side switches.
+        {MUSIC_FOLLOWS_HINT[profile.musicFollows]} Cues count you in after Start, chime as a
+        countdown ends, and mark side switches.
       </p>
       <h3 className="small">Hear a sample</h3>
       <div className="sound-hear">
