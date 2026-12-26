@@ -59,10 +59,11 @@ lift, in as you lower"; for holds and cardio a note such as "Slow breaths throug
 | `labels` | string[] | one short phrase per transition, e.g. "Lift the hips" |
 | `breath` | `('in' \| 'out')[]` | one per transition, or omitted for holds and cardio (then the indicator shows `breathing.summary`) |
 | `alt` | string | screen-reader description of the whole movement, including breathing |
-| `props` | object | optional: mat, wall, chair, seat, kettlebell, and `blocks` (yoga blocks: `{ x, size: 'low' \| 'medium' \| 'tall', y? }`, 017), `strap` (`{ hands: 'N' \| 'F' \| 'both', foot? }`, 017) |
+| `props` | object | optional: mat, wall, chair, seat, kettlebell, and `blocks` (yoga blocks: `{ x, size: 'low' \| 'medium' \| 'tall', y? }`, 017), `strap` (`{ hands: 'N' \| 'F' \| 'both', foot?, at? }`, 017; `at`: `'front'` or `'back'` per key pose, not with `foot`, 018) |
+| `holdShare` | number | optional (018): 0–0.8, share of each step spent still; default 0.25; slow pace only |
 
 `Pose` = `{ head, sh, hip, ctrl?, N: Limbs, F: Limbs }` with points `[x, y]` in a 250 × 180 box,
-mat top at y = 152. `Limbs` = `{ el, wr, kn, an, to }`. In front view, `N`/`F` mean right/left.
+mat top at y = 152. `Limbs` = `{ el, wr, kn, an, to, fi? }` (`fi`: fingertips, 018; in every key pose or none, per side). In front view, `N`/`F` mean right/left.
 `Arrow` = `{ p: [x,y], q: [x,y], bend: number }`, drawn p → q for its transition.
 
 ## Per-person data (Firestore)

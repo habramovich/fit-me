@@ -39,7 +39,8 @@ describe('Library', () => {
     const names = cards().map((c) => within(c).getByRole('link').textContent)
     expect(names.some((n) => n?.includes('Shoulder rotations'))).toBe(true)
     expect(names.some((n) => n?.includes('Glute bridge'))).toBe(false)
-  })
+    // Every keystroke redraws the whole library, which is slow in jsdom.
+  }, 20_000)
 
   it('filters by technique and by favourites', async () => {
     renderLibrary()

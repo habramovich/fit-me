@@ -124,6 +124,16 @@ import { reclinedBoundAngle } from './data/reclined-bound-angle'
 import { legsUpTheWall } from './data/legs-up-the-wall'
 import { happyBaby } from './data/happy-baby'
 import { bodyScan } from './data/body-scan'
+import { kneelingHipReach } from './data/kneeling-hip-reach'
+import { threadTheNeedle } from './data/thread-the-needle'
+import { openBook } from './data/open-book'
+import { mcgillCurlUp } from './data/mcgill-curl-up'
+import { proneYTRaises } from './data/prone-y-t-raises'
+import { chairUpperBackStretch } from './data/chair-upper-back-stretch'
+import { neckPresses } from './data/neck-presses'
+import { forearmStretch } from './data/forearm-stretch'
+import { legSwings } from './data/leg-swings'
+import { shoulderPassThrough } from './data/shoulder-pass-through'
 import {
   BODY_AREA_LABEL,
   TECHNIQUE_LABEL,
@@ -260,6 +270,17 @@ export const allExercises: readonly Exercise[] = [
   legsUpTheWall,
   happyBaby,
   bodyScan,
+  // Batch 12 (018): hips, back and upper body
+  kneelingHipReach,
+  threadTheNeedle,
+  openBook,
+  mcgillCurlUp,
+  proneYTRaises,
+  chairUpperBackStretch,
+  neckPresses,
+  forearmStretch,
+  legSwings,
+  shoulderPassThrough,
 ]
 
 const byId = new Map(allExercises.map((e) => [e.id, e]))

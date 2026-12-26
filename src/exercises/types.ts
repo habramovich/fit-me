@@ -115,6 +115,11 @@ export interface Limbs {
   kn: Point
   an: Point
   to: Point
+  /**
+   * Fingertips, only where the hand's direction matters (018): a short line is drawn from the
+   * wrist. In every key pose of a figure or none, per side.
+   */
+  fi?: Point
 }
 
 export interface Pose {
@@ -162,7 +167,15 @@ export interface Props {
    * A yoga strap: from the holding hand(s) to the sole of `foot`, or between the two hands (017).
    * Without `foot`, `hands` is `both`.
    */
-  strap?: { hands: 'N' | 'F' | 'both'; foot?: 'N' | 'F' }
+  strap?: {
+    hands: 'N' | 'F' | 'both'
+    foot?: 'N' | 'F'
+    /**
+     * One per keyframe, for a strap passed over the head (018): `back` = behind the body. Not with
+     * `foot`.
+     */
+    at?: ('front' | 'back')[]
+  }
   /** Chair seen from the front: seat edge at height y from x1 to x2, with legs to the floor. */
   seat?: [y: number, x1: number, x2: number]
   /**
@@ -211,6 +224,11 @@ export interface FigureSpec {
   alt: string
   /** For holds: the keyframe the figure moves into and stays on (default 1). */
   holdAt?: number
+  /**
+   * Share of each step spent still in the pose, 0–0.8, default 0.25; slow pace only (018). For
+   * repetitions that stay in each pose, such as presses.
+   */
+  holdShare?: number
   /**
    * Doodle style, side view: where the face's nose points in keyframe 0. Set only when the
    * automatic guess (from how the joints bend) looks the wrong way in the doodle renders.

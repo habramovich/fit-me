@@ -22,6 +22,7 @@ import {
   ringDot,
   ringPaths,
   smoothstep,
+  strapBehind,
   strapLines,
   transitionArrows,
   DEFAULT_TIMING,
@@ -419,5 +420,57 @@ describe('strapLines (017)', () => {
     const half = interpolatePose(A, B, 0.5)
     const [line] = strapLines(half, { hands: 'both' })
     expect(line).toEqual([half.N.wr, half.F.wr])
+  })
+})
+
+describe('hold share (018)', () => {
+  it('stays in the pose for the given share of each step', () => {
+    const t = timingFor('slow', 4, 24, 0.7)
+    expect(t.hold).toBeCloseTo(4.2)
+    expect(t.move).toBeCloseTo(1.8)
+  })
+
+  it('is a quarter when not given', () => {
+    expect(timingFor('slow', 2, 4)).toEqual({ hold: 0.5, move: 1.5 })
+  })
+
+  it('changes only the slow pace', () => {
+    for (const pace of ['flowing', 'brisk', 'hold'] as const)
+      expect(timingFor(pace, 2, 10, 0.8)).toEqual(timingFor(pace, 2, 10))
+  })
+})
+
+describe('fingertips (018)', () => {
+  it('moves them with the hand when both poses have them', () => {
+    const up: Pose = { ...A, N: { ...A.N, fi: [10, 110] } }
+    const down: Pose = { ...B, N: { ...B.N, fi: [30, 130] } }
+    expect(interpolatePose(up, down, 0.5).N.fi).toEqual([20, 120])
+  })
+
+  it('adds none to a pose without them', () => {
+    const half = interpolatePose(A, B, 0.5)
+    expect('fi' in half.N).toBe(false)
+    expect('fi' in half.F).toBe(false)
+  })
+})
+
+describe('strapBehind (018)', () => {
+  it('is true while moving to, holding or leaving a pose with the strap at the back', () => {
+    const at = ['front', 'front', 'back', 'front'] as ('front' | 'back')[]
+    expect([0, 1, 2, 3].map((t) => strapBehind({ hands: 'both', at }, t))).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ])
+  })
+
+  it('covers the move back to a first pose that is behind', () => {
+    expect(strapBehind({ hands: 'both', at: ['back', 'front', 'front'] }, 2)).toBe(true)
+  })
+
+  it('is false without anchors', () => {
+    expect(strapBehind({ hands: 'both' }, 0)).toBe(false)
+    expect(strapBehind({ hands: 'both' }, 1)).toBe(false)
   })
 })

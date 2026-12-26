@@ -35,10 +35,10 @@ const PHASE_LABEL: Record<Phase, string> = {
 /** The whole amount of a rep exercise, e.g. "reps per side · 2 sets" (014). */
 function amountLine(dose: Dose): string {
   if (dose.kind !== 'reps') return ''
-  return [
-    `reps${dose.repsNote ? ` ${dose.repsNote}` : ''}${dose.perSide ? ' per side' : ''}`,
-    dose.sets > 1 ? `${dose.sets} sets` : '',
-  ]
+  // Rounds are counted instead of reps, not as well as them (018).
+  const counted =
+    dose.repsNote === 'rounds' ? 'rounds' : `reps${dose.repsNote ? ` ${dose.repsNote}` : ''}`
+  return [`${counted}${dose.perSide ? ' per side' : ''}`, dose.sets > 1 ? `${dose.sets} sets` : '']
     .filter(Boolean)
     .join(' · ')
 }

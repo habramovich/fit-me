@@ -12,6 +12,7 @@ import {
   paceOf,
   searchExercises,
 } from './index'
+import { focusFit } from './focus'
 import type { Exercise, FigureSpec, Limbs, Point, Pose, TimeDose, Version } from './types'
 
 const isPoint = (p: unknown): p is Point =>
@@ -45,7 +46,8 @@ function checkFigure(f: FigureSpec, repeated: boolean) {
     arrows.forEach((a) => expect(isPoint(a.p) && isPoint(a.q)).toBe(true))
   }
   if (f.breath) expect(f.breath).toHaveLength(n)
-  if (repeated && f.view === 'side') {
+  // With long stays in each pose (018), one breath per pose would be wrong.
+  if (repeated && f.view === 'side' && (f.holdShare ?? 0) < 0.6) {
     expect(f.breath, 'repeated side-view movements say when to breathe in and out').toBeDefined()
   }
   expect(f.alt.length).toBeGreaterThan(20)
@@ -186,7 +188,14 @@ describe('helpers', () => {
   it('searches by name, technique and body area', () => {
     expect(searchExercises('bird').map((e) => e.id)).toEqual(['bird-dog'])
     expect(searchExercises('hips').length).toBeGreaterThan(1)
-    expect(searchExercises('YOGA').every((e) => e.technique === 'yoga')).toBe(true)
+    // "yoga" also finds what uses the yoga strap or yoga blocks (016).
+    const usesYogaGear = (e: Exercise) =>
+      [e.standard, e.easier, e.harder].some((v) =>
+        (v?.equipment ?? e.equipment).some((q) => q === 'strap' || q === 'block'),
+      )
+    expect(searchExercises('YOGA').every((e) => e.technique === 'yoga' || usesYogaGear(e))).toBe(
+      true,
+    )
     expect(searchExercises('')).toHaveLength(allExercises.length)
     expect(searchExercises('zzz')).toHaveLength(0)
   })
@@ -314,7 +323,7 @@ describe('batch 11 (017)', () => {
   ]
 
   it('brings the library to 119 exercises, ten of them new, all gentle yoga', () => {
-    expect(allExercises).toHaveLength(119)
+    expect(allExercises.filter((e) => e.batch <= 11)).toHaveLength(119)
     const added = allExercises.slice(109, 119)
     expect(
       added.every((e) => e.batch === 11 && e.technique === 'yoga' && e.intensity === 'gentle'),
@@ -497,12 +506,14 @@ describe('Stretching and Mobility (011 US4)', () => {
     expect(ids('stretching')).toEqual([
       'calf-stretch',
       'cross-body-shoulder-stretch',
+      'forearm-stretch',
       'hamstring-stretch',
       'neck-side-stretch',
       'seated-spinal-twist',
       'side-lunge-stretch',
       'standing-side-stretch',
       'standing-thigh-stretch',
+      'thread-the-needle',
       'upper-back-hug',
     ])
   })
@@ -511,12 +522,17 @@ describe('Stretching and Mobility (011 US4)', () => {
     expect(ids('mobility')).toEqual([
       'ankle-circles',
       'around-the-world',
+      'chair-upper-back-stretch',
       'chest-opener',
       'chin-tucks',
       'hip-circles',
       'kettlebell-halo',
+      'kneeling-hip-reach',
+      'leg-swings',
+      'open-book',
       'pelvic-tilts',
       'seated-side-bend',
+      'shoulder-pass-through',
       'shoulder-rolls',
       'shoulder-rotations',
       'standing-torso-twist',
@@ -524,5 +540,79 @@ describe('Stretching and Mobility (011 US4)', () => {
       'windshield-wipers',
       'wrist-warm-up',
     ])
+  })
+})
+
+describe('batch 12 (018)', () => {
+  const added = allExercises.slice(119)
+
+  it('brings the library to 129 exercises, ten of them new, all beginner', () => {
+    expect(allExercises).toHaveLength(129)
+    expect(added.every((e) => e.batch === 12 && e.level === 'beginner')).toBe(true)
+    expect(allExercises.filter((e) => e.batch === 12)).toHaveLength(10)
+    const count = (t: Exercise['technique']) => added.filter((e) => e.technique === t).length
+    expect([count('mobility'), count('strength'), count('stretching')]).toEqual([5, 3, 2])
+  })
+
+  it('offers seven of the ten for the Back focus', () => {
+    const notBack = added.filter((e) => focusFit(e, 'back') === 0).map((e) => e.id)
+    expect(notBack).toEqual(['neck-presses', 'forearm-stretch', 'leg-swings'])
+  })
+})
+
+describe('figure additions (018)', () => {
+  const versions = (e: Exercise) => [e.standard, e.easier, e.harder].filter(Boolean) as Version[]
+
+  it('sets a hold share only where it has an effect', () => {
+    for (const e of allExercises) {
+      for (const v of versions(e)) {
+        const share = v.figure.holdShare
+        if (share === undefined) continue
+        expect(share, e.id).toBeGreaterThanOrEqual(0)
+        expect(share, e.id).toBeLessThanOrEqual(0.8)
+        expect(paceOf(e, v), e.id).toBe('slow')
+      }
+    }
+  })
+
+  it('puts fingertips in every key pose of a figure or none, per side', () => {
+    for (const e of allExercises) {
+      for (const v of versions(e)) {
+        for (const side of ['N', 'F'] as const) {
+          const tips = v.figure.keyframes.map((k) => k[side].fi).filter(Boolean)
+          expect([0, v.figure.keyframes.length], e.id).toContain(tips.length)
+          for (const tip of tips) expect(isPoint(tip), e.id).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('gives a passed strap one anchor per key pose, and no foot', () => {
+    for (const e of allExercises) {
+      for (const v of versions(e)) {
+        const strap = v.figure.props?.strap
+        if (!strap?.at) continue
+        expect(strap.at, e.id).toHaveLength(v.figure.keyframes.length)
+        expect(strap.foot, e.id).toBeUndefined()
+      }
+    }
+  })
+
+  it('draws the chair and the wall in exactly the new versions that need them', () => {
+    for (const e of allExercises.filter((x) => x.batch >= 12)) {
+      for (const v of versions(e)) {
+        const equipment = v.equipment ?? e.equipment
+        const props = v.figure.props
+        expect(Boolean(props?.chair || props?.seat), e.id).toBe(equipment.includes('chair'))
+        expect(props?.wall !== undefined, e.id).toBe(equipment.includes('wall'))
+      }
+    }
+  })
+
+  it('never moves the head in neck presses', () => {
+    for (const v of versions(getExercise('neck-presses')!)) {
+      const heads = v.figure.keyframes.map((k) => k.head.join())
+      expect(new Set(heads).size).toBe(1)
+    }
   })
 })

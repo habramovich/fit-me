@@ -97,6 +97,13 @@ local work uses the emulators with project `demo-fitme`.
    version. Pace (Hold, Slow and controlled, Flowing, Brisk) comes from technique and dose
    (`paceOf`); set `pace` only for an exception. A hold stays on key pose 1 unless the figure
    sets `holdAt`; repetitions need `secondsPerRep`, which sets the figure's speed.
+   Three optional figure fields
+   (`specs/018-back-batch/contracts/figure-additions.md`): `fi` in a pose's limbs (fingertips,
+   only where the hand's direction matters; every key pose or none per side); `holdShare`
+   (0–0.8, how much of each step is spent still, for presses and short holds; from 0.6 a
+   side view may leave out `breath`); `props.strap.at` (`front`/`back` per key pose, a strap
+   passed over the head; not with `foot`). From batch 12, a version draws a chair or wall
+   exactly when it needs one (tested).
 5. `npm test` validates all of it. Then look at every keyframe before asking the owner:
    `npm run render:figures` (or `FIGURES=id1,id2`) writes `figure-renders/<id>.png`, one row per
    version and one column per key pose with that move's arrows, drawn from the real `<Figure>`.

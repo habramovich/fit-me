@@ -21,6 +21,7 @@ import {
   poseAt,
   ringDot,
   ringPaths,
+  strapBehind,
   strapLines,
   timingFor,
   torsoOutline,
@@ -118,7 +119,7 @@ export function Figure({
   const reduced = usePrefersReducedMotion()
   const n = spec.keyframes.length
   const holdAt = spec.holdAt ?? 1
-  const timing = pace ? timingFor(pace, n, secondsPerRep) : undefined
+  const timing = pace ? timingFor(pace, n, secondsPerRep, spec.holdShare) : undefined
   const animate = playing && !compact && still === undefined
   // A hold's clock stops at its pose, so a still figure doesn't re-render every frame.
   const holding = pace === 'hold'
@@ -146,6 +147,24 @@ export function Figure({
   const bell = bellAtPhase(spec, pose, phase.transition, phase.k)
   const bellEl = bell && <Kettlebell at={bell} doodle={doodle} />
   const bellBehind = bell?.behind ?? false
+  // A strap passed over the head goes behind the body while it is at the back (018).
+  const strap = spec.props?.strap
+  const strapIsBehind = strap ? strapBehind(strap, phase.transition) : false
+  const strapEl =
+    strap &&
+    strapLines(pose, strap).map(([a, b], i) => (
+      <line
+        key={i}
+        className="fm-strap"
+        x1={a[0]}
+        y1={a[1]}
+        x2={b[0]}
+        y2={b[1]}
+        stroke={doodle ? 'var(--doodle-ink)' : 'var(--figure-strap)'}
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+    ))
   const ring = spec.ring ? ringPaths(spec.ring) : null
   const dot = spec.ring ? ringDot(spec.ring, n, phase) : null
   const dotEl = dot && (
@@ -251,6 +270,7 @@ export function Figure({
         )}
         {dot && !dot.front && dotEl}
         {bellBehind && bellEl}
+        {strapIsBehind && strapEl}
         {doodle ? (
           <DoodleBody
             pose={pose}
@@ -274,20 +294,7 @@ export function Figure({
         )}
         {dot && dot.front && dotEl}
         {!bellBehind && bellEl}
-        {spec.props?.strap &&
-          strapLines(pose, spec.props.strap).map(([a, b], i) => (
-            <line
-              key={i}
-              className="fm-strap"
-              x1={a[0]}
-              y1={a[1]}
-              x2={b[0]}
-              y2={b[1]}
-              stroke={doodle ? 'var(--doodle-ink)' : 'var(--figure-strap)'}
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-          ))}
+        {!strapIsBehind && strapEl}
         {arrows.length > 0 && (
           <g opacity={phase.moving || reduced ? 1 : 0.4}>
             {arrows.map((a, i) => {
@@ -381,6 +388,33 @@ interface BodyProps {
 
 const isLeg = (s: { part: string }) => s.part === 'thigh' || s.part === 'shin' || s.part === 'foot'
 
+/** A short line from the wrist to the fingertips, where the hand's direction matters (018). */
+function Fingers({
+  wr,
+  fi,
+  color,
+  width,
+}: {
+  wr: Point
+  fi?: Point
+  color: string
+  width: number
+}) {
+  if (!fi) return null
+  return (
+    <line
+      className="fm-hand"
+      x1={wr[0]}
+      y1={wr[1]}
+      x2={fi[0]}
+      y2={fi[1]}
+      stroke={color}
+      strokeWidth={width}
+      strokeLinecap="round"
+    />
+  )
+}
+
 /** The original solid figure: thick rounded limbs and torso, solid head and hands. */
 function ClassicBody({ pose, segs, view }: BodyProps) {
   // Side view: far limbs behind the torso, near limbs in front.
@@ -401,7 +435,12 @@ function ClassicBody({ pose, segs, view }: BodyProps) {
           <line key={s.part} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} strokeWidth={WIDTH[s.part]} />
         ))}
       </g>
-      {!front && <circle cx={pose.F.wr[0]} cy={pose.F.wr[1]} r="5.5" fill="var(--figure-far)" />}
+      {!front && (
+        <>
+          <Fingers wr={pose.F.wr} fi={pose.F.fi} color="var(--figure-far)" width={6} />
+          <circle cx={pose.F.wr[0]} cy={pose.F.wr[1]} r="5.5" fill="var(--figure-far)" />
+        </>
+      )}
       {front && (
         <g stroke="var(--figure-near)" strokeLinecap="round">
           <line
@@ -461,6 +500,8 @@ function ClassicBody({ pose, segs, view }: BodyProps) {
           />
         ))}
       </g>
+      <Fingers wr={pose.N.wr} fi={pose.N.fi} color="var(--figure-near-arm)" width={6} />
+      {front && <Fingers wr={pose.F.wr} fi={pose.F.fi} color="var(--figure-near-arm)" width={6} />}
       {frontHands.map((p, i) => (
         <circle key={i} cx={p[0]} cy={p[1]} r="5.5" fill="var(--figure-near-arm)" />
       ))}
@@ -515,6 +556,7 @@ function DoodleBody({
     return (
       <g stroke={color} strokeLinecap="round" strokeLinejoin="round" fill="none">
         <path d={limbPath([start(side, 'upperArm'), l.el, l.wr])} strokeWidth={ink} />
+        <Fingers wr={l.wr} fi={l.fi} color={color} width={ink * 1.4} />
         <circle
           cx={l.wr[0]}
           cy={l.wr[1]}

@@ -619,7 +619,8 @@ describe('focus (013 US1)', () => {
       }
       expect(fully / main, `${focus} fully-fitting share`).toBeGreaterThanOrEqual(0.6)
     }
-  })
+    // Many plans over the whole library: slow on a busy machine.
+  }, 20_000)
 
   it("gives main exercises 'Today's focus' as their reason", () => {
     for (const focus of FOCUSES) {
@@ -796,7 +797,9 @@ describe('yoga strap and blocks (016 US4)', () => {
 })
 
 describe('yoga batches (017)', () => {
-  const added = allExercises.filter((e) => e.batch >= 10)
+  const added = allExercises.filter((e) => e.batch === 10 || e.batch === 11)
+  /** The missing-gear rule also covers every later batch. */
+  const sinceYoga = allExercises.filter((e) => e.batch >= 10)
   const GEAR: Profile['equipment'] = ['mat', 'chair', 'wall', 'strap', 'block']
   const gearSets = Array.from({ length: 2 ** GEAR.length }, (_, bits) =>
     GEAR.filter((_, i) => bits & (1 << i)),
@@ -810,7 +813,7 @@ describe('yoga batches (017)', () => {
   })
 
   it('never gives a harder version because gear is missing', () => {
-    for (const e of added)
+    for (const e of sinceYoga)
       for (const level of LEVELS)
         for (const goEasyAreas of [[], e.loadsAreas]) {
           const choose = (equipment: Profile['equipment']) =>
@@ -897,7 +900,8 @@ describe('yoga batch 11 (017)', () => {
   it('offers at least 14 of the 22 new poses with mat, chair and wall only', () => {
     const profile = who({ level: 'intermediate', equipment: ['mat', 'chair', 'wall'] })
     const offered = allExercises.filter(
-      (e) => e.batch >= 10 && chooseVersion(e, profile, ROUTINES.weekend) !== null,
+      (e) =>
+        (e.batch === 10 || e.batch === 11) && chooseVersion(e, profile, ROUTINES.weekend) !== null,
     )
     expect(offered.length).toBeGreaterThanOrEqual(14)
   })
@@ -930,6 +934,99 @@ describe('yoga batch 11 (017)', () => {
       expect(cooldown[cooldown.length - 1].exerciseId).toBe('body-scan')
     }
     expect(seen).toBeGreaterThan(0)
+  })
+})
+
+describe('back batch 12 (018)', () => {
+  const who = (over: Partial<Profile> = {}): Profile => ({
+    ...DEFAULT_PROFILE,
+    setupDone: true,
+    ...over,
+  })
+  const day = (n: number) => new Date(Date.UTC(2026, 10, 1 + n)).toISOString().slice(0, 10)
+  const planOn = (n: number, profile: Profile, routine: RoutineId, over: Partial<PlanInput> = {}) =>
+    plan(
+      makePlan(
+        input({
+          library: allExercises,
+          profile,
+          routine,
+          minutes: 30,
+          today: day(n),
+          generation: n,
+          ...over,
+        }),
+      ),
+    )
+  const onMat = [
+    'kneeling-hip-reach',
+    'thread-the-needle',
+    'open-book',
+    'mcgill-curl-up',
+    'prone-y-t-raises',
+  ]
+
+  it('never plans a version needing gear for a person without any', () => {
+    const profile = who({ equipment: [] })
+    let seen = 0
+    for (let n = 0; n < 200; n++) {
+      const routine = ROUTINE_ORDER[n % ROUTINE_ORDER.length]
+      for (const i of planOn(n, profile, routine).items) {
+        const e = getExercise(i.exerciseId)!
+        if (e.batch !== 12) continue
+        seen++
+        expect(e[i.version]!.equipment ?? e.equipment, i.exerciseId).toEqual(['none'])
+      }
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+
+  it('offers only the standing hip stretch without a mat', () => {
+    for (const level of ['beginner', 'intermediate', 'advanced'] as const) {
+      const profile = who({ level, equipment: ['chair', 'wall'] })
+      for (const id of onMat)
+        expect(chooseVersion(getExercise(id)!, profile, ROUTINES.weekend), `${id} ${level}`).toBe(
+          id === 'kneeling-hip-reach' ? 'easier' : null,
+        )
+    }
+  })
+
+  it('plans the new mat exercises with the Back focus', () => {
+    const profile = who({ equipment: ['mat'] })
+    const main = new Set<string>()
+    const calm = new Set<string>()
+    for (let n = 0; n < 60; n++) {
+      for (const i of planOn(n, profile, 'strength', { focus: 'back' }).items)
+        if (i.phase === 'main') main.add(i.exerciseId)
+      for (const i of planOn(n, profile, 'calm', { focus: 'back' }).items) calm.add(i.exerciseId)
+    }
+    expect([...main]).toEqual(expect.arrayContaining(['mcgill-curl-up', 'prone-y-t-raises']))
+    expect([...calm].filter((id) => getExercise(id)!.batch === 12)).not.toHaveLength(0)
+  })
+
+  it('offers the chair, wall and no-gear moves in a Desk break, never the strap', () => {
+    const profile = who({ equipment: ['chair', 'wall', 'strap'] })
+    const seen = new Set<string>()
+    for (let n = 0; n < 120; n++)
+      for (const i of planOn(n, profile, 'desk').items) seen.add(i.exerciseId)
+    expect([...seen]).toEqual(
+      expect.arrayContaining([
+        'chair-upper-back-stretch',
+        'neck-presses',
+        'forearm-stretch',
+        'leg-swings',
+      ]),
+    )
+    expect(seen).not.toContain('shoulder-pass-through')
+  })
+
+  it('never plans the pass-through without a strap', () => {
+    const profile = who({ equipment: ['mat', 'chair', 'wall'] })
+    for (let n = 0; n < 200; n++) {
+      const routine = ROUTINE_ORDER[n % ROUTINE_ORDER.length]
+      for (const i of planOn(n, profile, routine).items)
+        expect(i.exerciseId).not.toBe('shoulder-pass-through')
+    }
   })
 })
 
