@@ -66,10 +66,13 @@ export function moveDown(items: SetItem[], index: number): SetItem[] {
   return moveTo(items, index, PHASE_ORDER[p + 1], 0)
 }
 
-/** Adds at the end of the item's part. Duplicates are fine; full sets are left unchanged. */
-export function addItem(items: SetItem[], item: SetItem): SetItem[] {
+/**
+ * Adds at position `pos` of the item's part, by default the end. Duplicates are fine; full sets are
+ * left unchanged.
+ */
+export function addItem(items: SetItem[], item: SetItem, pos = Number.MAX_SAFE_INTEGER): SetItem[] {
   if (items.length >= MAX_SET_ITEMS) return items
-  const at = insertionIndex(items, item.phase, Number.MAX_SAFE_INTEGER)
+  const at = insertionIndex(items, item.phase, pos)
   return [...items.slice(0, at), item, ...items.slice(at)]
 }
 

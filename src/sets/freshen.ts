@@ -15,6 +15,9 @@ import {
   type Technique,
   type VersionKey,
 } from '../exercises/types'
+import { pickedParts } from '../exercises/parts'
+import { stationOf } from '../exercises/position'
+import { blockOf } from '../planner/order'
 import { eligible, fitsPhase, scaleDose, unfit, UNFIT_TEXT, type Candidate } from '../planner/plan'
 import { hashSeed, seededRandom } from '../planner/random'
 import { ROUTINES, type RoutineDef } from '../planner/routines'
@@ -219,13 +222,12 @@ function versionFor(ctx: Ctx, e: Exercise): VersionKey | null {
 }
 
 function candidateOf(ctx: Ctx, e: Exercise, key: VersionKey): Candidate {
-  const prefs = ctx.input.profile.phasePrefs[e.id]
   return {
     exercise: e,
     versionKey: key,
     version: e[key]!,
     jitter: 0,
-    prefs: prefs && prefs.length > 0 ? prefs : undefined,
+    prefs: pickedParts(e, ctx.input.profile.phasePrefs),
   }
 }
 
@@ -299,7 +301,7 @@ function scoreOne(
   if (n > 0 && techShare > 0.5 && e.technique !== builtAround(ctx.ch)) s -= 1.5
   s += ctx.ch.routine.techniqueBoost[e.technique] ?? 0
 
-  if (profile.phasePrefs[e.id]?.includes(phase)) {
+  if (pickedParts(e, profile.phasePrefs)?.includes(phase)) {
     s += 1.5
     terms.push([1.5, `Your ${PART_WORD[phase]} pick.`])
   }
@@ -435,7 +437,7 @@ function weakness(ctx: Ctx, items: readonly SetItem[], index: number): number {
   const n = t.exercises.length
   const crowded = n > 0 && (t.technique.get(e.technique) ?? 0) / n > 0.5
   if (crowded && e.technique !== builtAround(ctx.ch)) w += 1.5
-  if (ctx.input.profile.phasePrefs[e.id]?.includes(item.phase)) w -= 1.5
+  if (pickedParts(e, ctx.input.profile.phasePrefs)?.includes(item.phase)) w -= 1.5
   return w
 }
 
@@ -618,8 +620,28 @@ export function changeText(s: Suggestion): string {
     : `Replace ${nameOf(s.change.target.exerciseId)} with ${name}`
 }
 
+/**
+ * Where an added exercise goes in its part (022): after the last one of its block, else after the
+ * last one at its place, else at the end. Nothing else moves.
+ */
+function addPosition(items: readonly SetItem[], item: SetItem): number | undefined {
+  const where = (i: SetItem) => {
+    const e = getExercise(i.exerciseId)
+    const v = e?.[i.version]
+    return e && v ? { block: blockOf(e, v), station: stationOf(e, v) } : null
+  }
+  const part = items.filter((i) => i.phase === item.phase).map(where)
+  const added = where(item)
+  if (!added) return undefined
+  for (const same of ['block', 'station'] as const) {
+    const last = part.findLastIndex((p) => p?.[same] === added[same])
+    if (last >= 0) return last + 1
+  }
+  return undefined
+}
+
 export function applySuggestion(items: SetItem[], s: Suggestion): SetItem[] {
-  if (s.change.kind === 'add') return addItem(items, s.item)
+  if (s.change.kind === 'add') return addItem(items, s.item, addPosition(items, s.item))
   const idx = targetIndex(items, s.change.target)
   if (idx < 0) return items
   return items.map((it, i) => (i === idx ? s.item : it))

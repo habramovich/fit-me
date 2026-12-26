@@ -12,10 +12,10 @@ import {
   paceOf,
 } from '../exercises'
 import { BODY_AREA_LABEL, type Phase, type VersionKey } from '../exercises/types'
+import { offeredParts, pickedParts } from '../exercises/parts'
 import { Figure } from '../figure/Figure'
 import { PoseStripIfShown, PosesToggle } from '../figure/PoseStrip'
 import type { Profile } from '../profile/types'
-import { PHASE_ORDER } from '../sets/edit'
 import { AddToSet } from './AddToSet'
 import { ChipMulti } from './controls'
 import { ADVICE_NOTE, MarkButtons, PaceTag, TechniqueTag } from './parts'
@@ -71,7 +71,7 @@ export function ExerciseDetail({
   const version = exercise[versionKey] ?? exercise.standard
   const missing = !exercise[versionKey]
   const gear = gearLine(version, profile.equipment)
-  const prefs = profile.phasePrefs[exercise.id] ?? []
+  const prefs = pickedParts(exercise, profile.phasePrefs) ?? []
   const setPrefs = (next: Phase[]) =>
     void saveProfile(uid, { phasePrefs: { [exercise.id]: next } }).catch(() => {})
 
@@ -181,7 +181,7 @@ export function ExerciseDetail({
         <h2 id="like-h">I like this as</h2>
         <ChipMulti
           label="I like this as"
-          options={PHASE_ORDER}
+          options={offeredParts(exercise)}
           labels={PHASE_LABEL}
           value={prefs}
           onChange={setPrefs}

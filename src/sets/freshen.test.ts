@@ -385,14 +385,14 @@ describe('suggest: edges', () => {
 describe('applySuggestion', () => {
   const set = SAMPLES.find((s) => s.set.source === 'plan:weekend')!.set
 
-  it('adds at the end of the part, or replaces in place', () => {
+  it('adds to the part without moving anything, or replaces in place', () => {
     for (const s of suggest(input(set))) {
       const next = applySuggestion(set.items, s)
       const change = s.change
       if (change.kind === 'add') {
         expect(next.length).toBe(set.items.length + 1)
-        const inPart = next.filter((i) => i.phase === change.phase)
-        expect(inPart[inPart.length - 1]).toBe(s.item)
+        expect(next.filter((i) => i !== s.item)).toEqual(set.items)
+        expect(s.item.phase).toBe(change.phase)
       } else {
         const target = change.target
         const idx = set.items.findIndex(
@@ -402,6 +402,52 @@ describe('applySuggestion', () => {
         expect(next[idx]).toBe(s.item)
       }
     }
+  })
+
+  it('puts an added exercise beside others in its block, else its place, else at the end', () => {
+    const items = [
+      item('march-in-place', 'main'),
+      item('wall-sit', 'main'),
+      item('glute-bridge', 'main'),
+      item('superman', 'main'),
+      item('goblet-squat', 'main'),
+      item('childs-pose', 'cooldown'),
+    ]
+    const add = (exerciseId: string) => {
+      const s: Suggestion = {
+        key: 'add:main',
+        change: { kind: 'add', phase: 'main' },
+        item: item(exerciseId, 'main'),
+        reason: '',
+        gap: null,
+        passed: [],
+        hasAnother: false,
+      }
+      const next = applySuggestion(items, s)
+      expect(next.filter((i) => i !== s.item)).toEqual(items)
+      return next.indexOf(s.item)
+    }
+    // Same block: after the last mat exercise; cardio goes by the cardio.
+    expect(add('bird-dog')).toBe(4)
+    expect(add('step-jacks')).toBe(1)
+    // Standing, like the march: beside the other standing strength exercise, not the march.
+    expect(add('kettlebell-curl')).toBe(5)
+    // A place the set hasn't got: at the end of the part.
+    expect(add('sit-to-stand')).toBe(5)
+  })
+
+  it('copes with an exercise that is no longer in the library when adding', () => {
+    const items: SetItem[] = [{ ...item('glute-bridge', 'main'), exerciseId: 'retired-move' }]
+    const s: Suggestion = {
+      key: 'add:main',
+      change: { kind: 'add', phase: 'main' },
+      item: item('bird-dog', 'main'),
+      reason: '',
+      gap: null,
+      passed: [],
+      hasAnother: false,
+    }
+    expect(applySuggestion(items, s)).toEqual([...items, s.item])
   })
 
   it('leaves the items unchanged when the target is gone', () => {
@@ -581,4 +627,38 @@ describe('a timed item (021)', () => {
     expect(first.item.exerciseId).not.toBe('low-lunge-hamstring')
     expect('timed' in first.item).toBe(false)
   })
+})
+
+describe('no cardio in the cool-down (022 US2)', () => {
+  const profiles: Profile[] = [
+    { ...PROFILE, equipment: [] },
+    { ...PROFILE, techniques: { ...PROFILE.techniques, cardio: 'lots' } },
+    { ...PROFILE, phasePrefs: { 'march-in-place': ['cooldown'], 'step-touch': ['cooldown'] } },
+  ]
+
+  it('never suggests it, on any idea (SC-003)', () => {
+    const offered: string[] = []
+    for (const profile of profiles) {
+      const sets: TestSet[] = [gentleHandMade, moderateHandMade]
+      for (const routine of ROUTINE_ORDER) {
+        for (let d = 1; d <= 5; d++) {
+          const set = planned(routine, 20, `2026-11-0${d}`, profile)
+          if (set) sets.push(set)
+        }
+      }
+      for (const set of sets) {
+        const freshen = input(set, { profile })
+        let list = suggest(freshen)
+        for (let round = 0; round < 6; round++) {
+          for (const s of list) {
+            const cardio = getExercise(s.item.exerciseId)!.technique === 'cardio'
+            if (cardio && s.item.phase === 'cooldown')
+              offered.push(`${set.id} ${s.item.exerciseId}`)
+          }
+          for (const s of [...list]) list = anotherIdea(freshen, list, s.key)
+        }
+      }
+    }
+    expect(offered).toEqual([])
+  }, 60_000)
 })

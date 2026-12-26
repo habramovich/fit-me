@@ -33,3 +33,17 @@ export function placeOf(e: Exercise, v: Version): Place {
   if (position === 'seated') return (v.equipment ?? e.equipment).includes('mat') ? 'mat' : 'chair'
   return 'mat'
 }
+
+/** A place for ordering a session (022): finer than `Place`, the wall counts on its own. */
+export type Station = 'standing' | 'wall' | 'chair' | 'mat'
+
+export const STATIONS: readonly Station[] = ['standing', 'wall', 'chair', 'mat']
+
+/** The floor first, then a wall, then a chair; anything else is standing. */
+export function stationOf(e: Exercise, v: Version): Station {
+  const place = placeOf(e, v)
+  if (place === 'mat') return 'mat'
+  const equipment = v.equipment ?? e.equipment
+  if (equipment.includes('wall')) return 'wall'
+  return equipment.includes('chair') || place === 'chair' ? 'chair' : 'standing'
+}
