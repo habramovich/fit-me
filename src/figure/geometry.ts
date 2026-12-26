@@ -423,3 +423,14 @@ export function bellAtPhase(
   const now = k < 0.5 ? from : to
   return { handle: lerp(a.handle, b.handle), body: lerp(a.body, b.body), behind: farBehind(now) }
 }
+
+/**
+ * The straight lengths of a yoga strap in this pose (017): from each holding hand to the sole of
+ * the foot (midway between ankle and toe), or without a foot, from one hand to the other.
+ */
+export function strapLines(pose: Pose, strap: NonNullable<Props['strap']>): [Point, Point][] {
+  if (!strap.foot) return [[pose.N.wr, pose.F.wr]]
+  const sole = mid(pose[strap.foot].an, pose[strap.foot].to)
+  const hands = strap.hands === 'both' ? (['N', 'F'] as const) : [strap.hands]
+  return hands.map((h): [Point, Point] => [pose[h].wr, sole])
+}

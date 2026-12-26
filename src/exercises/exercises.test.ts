@@ -7,11 +7,12 @@ import {
   estimateSeconds,
   formatDose,
   formatRange,
+  gearLine,
   getExercise,
   paceOf,
   searchExercises,
 } from './index'
-import type { Exercise, FigureSpec, Limbs, Point, Pose, Version } from './types'
+import type { Exercise, FigureSpec, Limbs, Point, Pose, TimeDose, Version } from './types'
 
 const isPoint = (p: unknown): p is Point =>
   Array.isArray(p) &&
@@ -283,7 +284,7 @@ describe('batch 9 (016)', () => {
 
 describe('batch 10 (017)', () => {
   it('brings the library to 109 exercises, twelve of them new and all yoga', () => {
-    expect(allExercises).toHaveLength(109)
+    expect(allExercises.filter((e) => e.batch <= 10)).toHaveLength(109)
     const added = allExercises.slice(97, 109)
     expect(added.every((e) => e.batch === 10 && e.technique === 'yoga')).toBe(true)
     expect(allExercises.filter((e) => e.batch === 10)).toHaveLength(12)
@@ -302,6 +303,46 @@ describe('batch 10 (017)', () => {
   })
 })
 
+describe('batch 11 (017)', () => {
+  const RESTFUL = [
+    'supported-fish',
+    'supported-bridge',
+    'reclined-bound-angle',
+    'legs-up-the-wall',
+    'happy-baby',
+    'body-scan',
+  ]
+
+  it('brings the library to 119 exercises, ten of them new, all gentle yoga', () => {
+    expect(allExercises).toHaveLength(119)
+    const added = allExercises.slice(109, 119)
+    expect(
+      added.every((e) => e.batch === 11 && e.technique === 'yoga' && e.intensity === 'gentle'),
+    ).toBe(true)
+    expect(allExercises.filter((e) => e.batch === 11)).toHaveLength(10)
+  })
+
+  it('makes only pigeon intermediate', () => {
+    const above = allExercises.filter((e) => e.batch === 11 && e.level !== 'beginner')
+    expect(above.map((e) => [e.id, e.level])).toEqual([['pigeon-pose', 'intermediate']])
+  })
+
+  it('keeps the restful poses in the cool-down with long holds', () => {
+    for (const id of RESTFUL) {
+      const e = getExercise(id)!
+      expect(e.phases, id).toEqual(['cooldown'])
+      const most = id === 'legs-up-the-wall' || id === 'body-scan' ? 300 : 180
+      for (const v of [e.standard, e.easier, e.harder]) {
+        if (!v) continue
+        const dose = v.dose as TimeDose
+        expect(dose.seconds, id).toBeGreaterThanOrEqual(45)
+        expect(dose.seconds, id).toBeLessThanOrEqual(120)
+        expect(dose.range[1], id).toBeLessThanOrEqual(most)
+      }
+    }
+  })
+})
+
 describe('yoga blocks and strap (017)', () => {
   const versions = (e: Exercise) => [e.standard, e.easier, e.harder].filter(Boolean) as Version[]
 
@@ -312,6 +353,29 @@ describe('yoga blocks and strap (017)', () => {
         const drawn = (v.figure.props?.blocks?.length ?? 0) > 0
         expect(drawn, e.id).toBe(needs)
       }
+    }
+  })
+
+  it('draws a strap in exactly the versions that need one', () => {
+    for (const e of allExercises) {
+      for (const v of versions(e)) {
+        const strap = v.figure.props?.strap
+        expect(Boolean(strap), e.id).toBe((v.equipment ?? e.equipment).includes('strap'))
+        if (strap && !strap.foot) expect(strap.hands, e.id).toBe('both')
+      }
+    }
+  })
+
+  it('finds by gear exactly the exercises with a version that needs it', () => {
+    for (const [word, gear] of [
+      ['strap', 'strap'],
+      ['blocks', 'block'],
+    ] as const) {
+      const need = allExercises.filter((e) =>
+        versions(e).some((v) => (v.equipment ?? e.equipment).includes(gear)),
+      )
+      expect(need.length, word).toBeGreaterThan(0)
+      expect(searchExercises(word).map((e) => e.id)).toEqual(need.map((e) => e.id))
     }
   })
 
@@ -326,6 +390,55 @@ describe('yoga blocks and strap (017)', () => {
         }
       }
     }
+  })
+})
+
+describe('gear lines (017)', () => {
+  const VERSIONS = ['easier', 'standard', 'harder'] as const
+  const withLines = allExercises.flatMap((e) =>
+    VERSIONS.flatMap((k) => (e[k]?.withGear ? [{ e, k, v: e[k], line: e[k].withGear }] : [])),
+  )
+
+  it('is on exactly the agreed poses and versions', () => {
+    expect(withLines.map(({ e, k, line }) => `${e.id} ${k} ${line.gear}`).sort()).toEqual([
+      'butterfly easier block',
+      'butterfly standard block',
+      'childs-pose standard block',
+      'crescent-lunge easier block',
+      'crescent-lunge standard block',
+      'forward-fold standard block',
+      'hamstring-stretch easier strap',
+      'hamstring-stretch standard strap',
+      'low-lunge standard block',
+      'triangle-pose easier block',
+      'triangle-pose standard block',
+    ])
+  })
+
+  it('is short, has no safety wording and needs gear the version doesn’t', () => {
+    for (const { e, v, line } of withLines) {
+      expect(line.text.length, e.id).toBeGreaterThanOrEqual(20)
+      expect(line.text.length, e.id).toBeLessThanOrEqual(180)
+      expect(line.text.match(/[.!?](\s|$)/g)?.length ?? 0, e.id).toBeGreaterThanOrEqual(1)
+      expect(line.text.match(/[.!?](\s|$)/g)?.length ?? 0, e.id).toBeLessThanOrEqual(2)
+      expect(line.text, e.id).not.toMatch(/\b(pain|painful|pinch|pinches|stop if)\b/i)
+      // The label "With …:" is added when shown.
+      expect(line.text, e.id).not.toMatch(/^With\b/)
+      expect(v.equipment ?? e.equipment, e.id).not.toContain(line.gear)
+    }
+  })
+
+  it('gives the line only to a person who has the gear', () => {
+    const fold = getExercise('forward-fold')!.standard
+    expect(gearLine(fold, ['mat', 'block'])).toEqual({
+      label: 'With blocks',
+      text: fold.withGear!.text,
+    })
+    expect(gearLine(fold, ['mat', 'strap'])).toBeNull()
+    expect(gearLine(getExercise('hamstring-stretch')!.standard, ['strap'])?.label).toBe(
+      'With a strap',
+    )
+    expect(gearLine(getExercise('cobra')!.standard, ['strap', 'block'])).toBeNull()
   })
 })
 

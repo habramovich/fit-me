@@ -8,6 +8,7 @@ import {
   getExercise,
   formatDose,
   formatRange,
+  gearLine,
   paceOf,
 } from '../exercises'
 import { BODY_AREA_LABEL, type Phase, type VersionKey } from '../exercises/types'
@@ -69,6 +70,7 @@ export function ExerciseDetail({
 
   const version = exercise[versionKey] ?? exercise.standard
   const missing = !exercise[versionKey]
+  const gear = gearLine(version, profile.equipment)
   const prefs = profile.phasePrefs[exercise.id] ?? []
   const setPrefs = (next: Phase[]) =>
     void saveProfile(uid, { phasePrefs: { [exercise.id]: next } }).catch(() => {})
@@ -132,6 +134,13 @@ export function ExerciseDetail({
           ))}
         </ol>
       </section>
+
+      {gear && (
+        <p className="gear-line">
+          <strong>{gear.label}: </strong>
+          {gear.text}
+        </p>
+      )}
 
       <section className="take-care" aria-labelledby="care-h">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">

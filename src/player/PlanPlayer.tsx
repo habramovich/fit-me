@@ -38,6 +38,7 @@ export function PlanPlayer({
       planId={start.planId}
       uid={uid}
       askRating={askRating}
+      equipment={profile?.equipment ?? []}
     />
   )
 }

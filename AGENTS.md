@@ -81,7 +81,11 @@ local work uses the emulators with project `demo-fitme`.
    Blocks are `props.blocks` (`x`, `size` low, medium or tall; `y` only for a stacked block),
    drawn in exactly the versions that need them (017,
    `specs/017-yoga-batch/contracts/yoga-content.md`). Missing gear must never give a harder
-   version: a test tries every gear combination for batch 10 on.
+   version: a test tries every gear combination for batch 10 on. A strap is `props.strap`
+   (`hands` N, F or both; `foot` for a line to that sole, else hand to hand). A version that works
+   without the strap or blocks may carry `withGear` (`gear`, `text`: what to do with it, then what
+   changes; 20–180 characters, no safety wording, never on a version that needs that gear). The
+   exercise page and How to show it only to people who have the gear.
 3. Every exercise needs a `caution` (the Take care note; a version may have its own), written to
    `specs/016-kettlebell-cautions/contracts/take-care.md`: when to be careful or skip it, 20–180
    characters, 1–2 sentences. Safety wording ("pain", "pinch", "stop if") belongs only there;

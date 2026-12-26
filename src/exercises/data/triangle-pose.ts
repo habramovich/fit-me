@@ -141,6 +141,11 @@ const steps = [
   'Hold, then come up and switch sides.',
 ]
 
+const withGear = {
+  gear: 'block' as const,
+  text: 'Rest your lower hand on a block in front of your shin. You don’t reach as far, so your chest opens and your side stays long.',
+}
+
 export const trianglePose: Exercise = {
   id: 'triangle-pose',
   name: 'Triangle pose',
@@ -156,6 +161,7 @@ export const trianglePose: Exercise = {
   batch: 10,
   caution: 'Keep your front knee soft, not locked. Look down at the floor if your neck strains.',
   standard: {
+    withGear,
     dose: { kind: 'time', seconds: 30, range: [20, 45], perSide: true },
     steps,
     cues: ['Long side body', 'Soft front knee', 'Arms in one line'],
@@ -163,6 +169,7 @@ export const trianglePose: Exercise = {
     figure,
   },
   easier: {
+    withGear,
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps: [
       'Stand with your feet a little apart, right toes turned out, arms out level.',

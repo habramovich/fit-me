@@ -50,6 +50,10 @@ export const childsPose: Exercise = {
   caution:
     'Put a cushion between your hips and heels, or under your forehead, if your knees or back complain.',
   standard: {
+    withGear: {
+      gear: 'block',
+      text: 'Rest your forehead on a block, laid flat. Your neck can relax, and your hips settle closer to your heels.',
+    },
     dose: { kind: 'time', seconds: 60, range: [30, 90], perSide: false },
     steps,
     cues: ['Hips toward heels', 'Forehead down', 'Breathe into your back'],

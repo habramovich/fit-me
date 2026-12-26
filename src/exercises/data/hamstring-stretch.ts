@@ -66,6 +66,11 @@ const steps = [
 ]
 const breathing = 'Slow breaths; ease forward a little on each breath out.'
 
+const withGear = {
+  gear: 'strap' as const,
+  text: 'Loop the strap round the ball of the front foot and hold both ends. Your toes draw toward you, so your calf stretches too and you lean less.',
+}
+
 export const hamstringStretch: Exercise = {
   id: 'hamstring-stretch',
   name: 'Hamstring stretch',
@@ -82,6 +87,7 @@ export const hamstringStretch: Exercise = {
   caution:
     'Keep your back long and the knee soft. Lean less if you feel a pull behind the knee or in your lower back.',
   standard: {
+    withGear,
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps,
     cues: ['Lean from the hips', 'Back long, not rounded', 'Front knee soft'],
@@ -89,6 +95,7 @@ export const hamstringStretch: Exercise = {
     figure,
   },
   easier: {
+    withGear,
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps: [
       'Sit near the front of a sturdy chair.',

@@ -70,6 +70,11 @@ const steps = [
   'Hold, then step back and switch legs.',
 ]
 
+const withGear = {
+  gear: 'block' as const,
+  text: 'Rest your hands on two tall blocks beside your front foot. Balance is easier, so you can feel the stretch in the back hip for longer.',
+}
+
 export const crescentLunge: Exercise = {
   id: 'crescent-lunge',
   name: 'Crescent lunge',
@@ -85,6 +90,7 @@ export const crescentLunge: Exercise = {
   batch: 10,
   caution: 'Shorten your stance if your front knee aches. Hold a chair if your balance wobbles.',
   standard: {
+    withGear,
     dose: { kind: 'time', seconds: 20, range: [15, 30], perSide: true },
     steps,
     cues: ['Front knee over ankle', 'Back leg long', 'Chest up'],
@@ -92,6 +98,7 @@ export const crescentLunge: Exercise = {
     figure,
   },
   easier: {
+    withGear,
     dose: { kind: 'time', seconds: 15, range: [10, 20], perSide: true },
     steps: [
       'Step your right foot a short way forward, back heel lifted, hands on your hips.',

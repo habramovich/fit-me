@@ -36,6 +36,7 @@ cardio).
 | `lowImpact` | boolean | cardio only; no jumping |
 | `caution` | string | optional (016): replaces the exercise's Take care note for this version |
 | `equipment` | `Equipment[]` | optional (014): replaces the exercise's list for this version |
+| `withGear` | `{ gear: 'strap' \| 'block', text }` | optional (017): how to use gear this version doesn't need, and what changes; 20–180 chars; shown only to people who have it |
 
 `RepsDose` = `{ kind: 'reps', reps: number, range: [min, max], sets: number, perSide: boolean }`
 with `1 ≤ min ≤ reps ≤ max ≤ 50`, sets 1–5. Shown as "2 × 8 per side · 6–10 recommended".
@@ -58,7 +59,7 @@ lift, in as you lower"; for holds and cardio a note such as "Slow breaths throug
 | `labels` | string[] | one short phrase per transition, e.g. "Lift the hips" |
 | `breath` | `('in' \| 'out')[]` | one per transition, or omitted for holds and cardio (then the indicator shows `breathing.summary`) |
 | `alt` | string | screen-reader description of the whole movement, including breathing |
-| `props` | object | optional: mat, wall, chair, seat, kettlebell, and `blocks` (yoga blocks: `{ x, size: 'low' \| 'medium' \| 'tall', y? }`, 017) |
+| `props` | object | optional: mat, wall, chair, seat, kettlebell, and `blocks` (yoga blocks: `{ x, size: 'low' \| 'medium' \| 'tall', y? }`, 017), `strap` (`{ hands: 'N' \| 'F' \| 'both', foot? }`, 017) |
 
 `Pose` = `{ head, sh, hip, ctrl?, N: Limbs, F: Limbs }` with points `[x, y]` in a 250 × 180 box,
 mat top at y = 152. `Limbs` = `{ el, wr, kn, an, to }`. In front view, `N`/`F` mean right/left.

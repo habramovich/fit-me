@@ -1,7 +1,7 @@
 // Batch review (research R4): every exercise and version animating side by side, for the owner to
 // approve. Shown in development and on Firebase Hosting preview channels only.
 import { useState } from 'react'
-import { allExercises, cautionOf, formatDose, formatRange, paceOf } from '../exercises'
+import { allExercises, cautionOf, formatDose, formatRange, gearLine, paceOf } from '../exercises'
 import { PACE_LABEL, TECHNIQUE_LABEL, type VersionKey } from '../exercises/types'
 import { Figure } from '../figure/Figure'
 
@@ -40,6 +40,7 @@ export function Review() {
             {(['easier', 'standard', 'harder'] as VersionKey[]).map((k) => {
               const v = e[k]
               if (!v) return null
+              const gear = gearLine(v, ['strap', 'block'])
               return (
                 <div key={k} className="stack-sm">
                   <h3 className="small">{k[0].toUpperCase() + k.slice(1)}</h3>
@@ -60,6 +61,11 @@ export function Review() {
                       <li key={c}>{c}</li>
                     ))}
                   </ul>
+                  {gear && (
+                    <p className="small">
+                      <strong>{gear.label}:</strong> {gear.text}
+                    </p>
+                  )}
                   <p className="small">
                     <strong>Take care:</strong> {cautionOf(e, v)}
                   </p>

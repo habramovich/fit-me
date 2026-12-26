@@ -22,6 +22,7 @@ import {
   ringDot,
   ringPaths,
   smoothstep,
+  strapLines,
   transitionArrows,
   DEFAULT_TIMING,
 } from './geometry'
@@ -396,5 +397,27 @@ describe('blockRect (017)', () => {
     const bottom = blockRect({ x: 100, size: 'low' })
     const top = blockRect({ x: 100, y: 142, size: 'low' })
     expect(top.y + top.height).toBe(bottom.y)
+  })
+})
+
+describe('strapLines (017)', () => {
+  const sole = (x: number) => [x + 5, 150]
+
+  it('runs from each holding hand to the sole of the foot', () => {
+    expect(strapLines(A, { hands: 'both', foot: 'N' })).toEqual([
+      [A.N.wr, sole(10)],
+      [A.F.wr, sole(10)],
+    ])
+    expect(strapLines(A, { hands: 'F', foot: 'F' })).toEqual([[A.F.wr, sole(20)]])
+  })
+
+  it('runs from hand to hand without a foot', () => {
+    expect(strapLines(A, { hands: 'both' })).toEqual([[A.N.wr, A.F.wr]])
+  })
+
+  it('follows a pose between two key poses', () => {
+    const half = interpolatePose(A, B, 0.5)
+    const [line] = strapLines(half, { hands: 'both' })
+    expect(line).toEqual([half.N.wr, half.F.wr])
   })
 })
