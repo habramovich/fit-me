@@ -121,6 +121,19 @@ export function asksRating(s: PlayerState): boolean {
   return s.askAll || isFirstTime(s)
 }
 
+/**
+ * Which of its two positions a timed two-position exercise is in (021), or null for any other.
+ * Worked out from the clock, so it can't disagree with it: the second position starts when the
+ * first one's seconds are over, and it stays until the exercise or the side ends.
+ */
+export function positionOf(s: PlayerState): 1 | 2 | null {
+  const dose = s.items[s.index]?.dose
+  if (dose?.kind !== 'time' || dose.switchAt === undefined) return null
+  if (s.phase === 'ready' || s.phase === 'countdown') return 1
+  if (s.phase === 'doing') return s.remaining > dose.seconds - dose.switchAt ? 1 : 2
+  return 2
+}
+
 /** The current exercise (or side) is complete: switch sides, ask for a rating, or move on. */
 function complete(s: PlayerState): PlayerState {
   const dose = s.items[s.index].dose

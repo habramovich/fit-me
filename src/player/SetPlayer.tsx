@@ -2,6 +2,7 @@
 import { useSets } from '../app/setsContext'
 import { getExercise } from '../exercises'
 import type { AskRating, HomeEquipment } from '../profile/types'
+import { doseOf } from '../sets/timed'
 import { PlayerScreen } from './PlayerScreen'
 
 export function SetPlayer({
@@ -27,7 +28,11 @@ export function SetPlayer({
   // Exercises no longer in the library are skipped.
   const items = (set?.items ?? [])
     .filter((i) => getExercise(i.exerciseId))
-    .map((i) => ({ exerciseId: i.exerciseId, version: i.version, dose: i.dose }))
+    .map((i) => ({
+      exerciseId: i.exerciseId,
+      version: i.version,
+      dose: doseOf(i, getExercise(i.exerciseId)),
+    }))
   return (
     <PlayerScreen
       routine={`set:${id}`}

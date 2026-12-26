@@ -27,15 +27,15 @@ export function cueFor(prev: PlayerState, next: PlayerState): Cue | null {
   // begins, straight after the one before it (015).
   if (next.phase === 'doing' && (prev.phase !== 'doing' || next.index !== prev.index))
     return 'start'
-  const timed = next.items[next.index]?.dose.kind === 'time'
-  if (!timed || next.index !== prev.index) return null
-  if (
-    prev.phase === 'doing' &&
-    next.phase === 'doing' &&
-    next.remaining < prev.remaining &&
-    next.remaining >= 1 &&
-    next.remaining <= 3
-  )
-    return 'tick'
-  return null
+  const dose = next.items[next.index]?.dose
+  if (dose?.kind !== 'time' || next.index !== prev.index) return null
+  if (prev.phase !== 'doing' || next.phase !== 'doing' || next.remaining >= prev.remaining)
+    return null
+  // Two positions (021): ticks into the switch, then the change-of-side sound at it.
+  if (dose.switchAt !== undefined) {
+    const toSwitch = next.remaining - (dose.seconds - dose.switchAt)
+    if (toSwitch === 0) return 'switch'
+    if (toSwitch >= 1 && toSwitch <= 3) return 'tick'
+  }
+  return next.remaining >= 1 && next.remaining <= 3 ? 'tick' : null
 }

@@ -378,14 +378,26 @@ export function searchExercises(
 /** "2 × 8 per side" or "30 s per side". */
 export function formatDose(dose: Dose): string {
   const side = dose.perSide ? ' per side' : ''
-  if (dose.kind === 'time') return `${dose.seconds} s${side}`
+  if (dose.kind === 'time') {
+    const { seconds, switchAt } = dose
+    if (switchAt === undefined) return `${seconds} s${side}`
+    // The two times hold together in a narrow set row; "per side" may go to the next line.
+    return `${switchAt}\u00a0+\u00a0${seconds - switchAt}\u00a0s${side}`
+  }
   const sets = dose.sets > 1 ? `${dose.sets} × ` : ''
   const note = dose.repsNote ? ` ${dose.repsNote}` : ''
   return `${sets}${dose.reps}${side}${note}`
 }
 
-/** "6–10 recommended" or "20–45 s recommended". */
+/**
+ * "6–10 recommended" or "20–45 s recommended". A two-position dose (021) has no recommended
+ * range, so it names the person's own times: "30 s, then 45 s per side".
+ */
 export function formatRange(dose: Dose): string {
+  if (dose.kind === 'time' && dose.switchAt !== undefined) {
+    const side = dose.perSide ? ' per side' : ''
+    return `${dose.switchAt} s, then ${dose.seconds - dose.switchAt} s${side}`
+  }
   const unit = dose.kind === 'time' ? ' s' : ''
   return `${dose.range[0]}–${dose.range[1]}${unit} recommended`
 }

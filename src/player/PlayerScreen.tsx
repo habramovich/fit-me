@@ -21,7 +21,7 @@ import { PaceTag, TechniqueTag } from '../screens/parts'
 import { setAudioWanted, unlockAudio } from '../sound/engine'
 import { moodFor } from '../sound/mood'
 import { useSoundPrefs } from '../sound/prefs'
-import { isFirstTime, summary } from './machine'
+import { isFirstTime, positionOf, summary } from './machine'
 import { usePlayer } from './usePlayer'
 import { useSessionSound } from './useSessionSound'
 import './player.css'
@@ -128,6 +128,13 @@ export function PlayerScreen({
   const v = exercise[item.version] ?? exercise.standard
   const dose = item.dose
   const isTime = dose.kind === 'time'
+  // A timed two-position exercise (021): the figure stays in the position the clock is in.
+  const position = positionOf(state)
+  const switchAt =
+    dose.kind === 'time' && dose.switchAt !== undefined
+      ? `switch at ${clock(dose.seconds - dose.switchAt)}`
+      : null
+  const pace = switchAt ? 'hold' : paceOf(exercise, v)
 
   const ready = state.phase === 'ready'
   const countdown = state.phase === 'countdown'
@@ -137,14 +144,21 @@ export function PlayerScreen({
     : isTime
       ? clock(ready ? dose.seconds : state.remaining)
       : String(dose.reps)
+  const sideOf = isTime && dose.perSide ? `side ${state.side} of 2` : ''
+  const where = position === 2 ? 'second position' : switchAt
   const detail = countdown
     ? 'Get ready'
     : isTime
       ? ready
-        ? dose.perSide
-          ? 'per side'
-          : 'total'
-        : [dose.perSide ? 'per side' : 'remaining', dose.perSide ? `side ${state.side} of 2` : '']
+        ? switchAt
+          ? [switchAt, dose.perSide ? 'per side' : ''].filter(Boolean).join(' · ')
+          : dose.perSide
+            ? 'per side'
+            : 'total'
+        : (where && state.phase === 'doing'
+            ? [where, sideOf]
+            : [dose.perSide ? 'per side' : 'remaining', sideOf]
+          )
             .filter(Boolean)
             .join(' · ')
       : amountLine(dose)
@@ -219,8 +233,9 @@ export function PlayerScreen({
             spec={v.figure}
             breathing={v.breathing}
             playing={!state.paused && (state.phase === 'doing' || ready)}
-            pace={paceOf(exercise, v)}
+            pace={pace}
             secondsPerRep={v.secondsPerRep}
+            stay={position === null ? undefined : position === 1 ? 0 : 1}
           />
           <PoseStripIfShown spec={v.figure} compact />
         </div>
@@ -245,7 +260,7 @@ export function PlayerScreen({
             </p>
             <div className="row-wrap" data-shown={!ready && !state.paused}>
               <TechniqueTag technique={exercise.technique} />
-              <PaceTag pace={paceOf(exercise, v)} />
+              <PaceTag pace={pace} />
             </div>
             <p className="paused-note" aria-hidden={!state.paused} data-shown={state.paused}>
               Paused
@@ -261,6 +276,7 @@ export function PlayerScreen({
             openFirst={state.known === null ? null : isFirstTime(state)}
             cues={v.cues}
             range={formatRange(dose)}
+            hold={switchAt !== null}
           >
             {/* On a timed exercise's ready view, and all through a rep exercise, which has no
                 ready view (015). */}
@@ -434,6 +450,7 @@ function HowTo({
   openFirst,
   cues,
   range,
+  hold,
   children,
 }: {
   caution: string
@@ -441,6 +458,8 @@ function HowTo({
   openFirst: boolean | null
   cues: string[]
   range: string
+  /** Held in each position instead of counted (021). */
+  hold: boolean
   children?: React.ReactNode
 }) {
   const [open, setOpen] = useState(openFirst === true)
@@ -485,6 +504,7 @@ function HowTo({
             </p>
           )}
           <p className="muted small">{range}</p>
+          {hold && <p className="small">Hold each position instead of counting.</p>}
           <ul className="cues">
             {cues.map((c) => (
               <li key={c}>{c}</li>

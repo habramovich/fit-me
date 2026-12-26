@@ -22,6 +22,7 @@ import {
   ringDot,
   ringPaths,
   smoothstep,
+  stayPhaseAt,
   strapBehind,
   strapLines,
   transitionArrows,
@@ -472,5 +473,19 @@ describe('strapBehind (018)', () => {
   it('is false without anchors', () => {
     expect(strapBehind({ hands: 'both' }, 0)).toBe(false)
     expect(strapBehind({ hands: 'both' }, 1)).toBe(false)
+  })
+})
+
+describe('stayPhaseAt (021)', () => {
+  it('waits in the first pose', () => {
+    for (const s of [0, 1, 60])
+      expect(stayPhaseAt(s, 0)).toEqual({ transition: 0, k: 0, moving: false })
+  })
+
+  it('moves to the second pose once, in 1.5 seconds, and stays', () => {
+    expect(stayPhaseAt(0, 1)).toEqual({ transition: 0, k: 0, moving: true })
+    expect(stayPhaseAt(0.75, 1)).toEqual({ transition: 0, k: 0.5, moving: true })
+    for (const s of [1.5, 2, 60])
+      expect(stayPhaseAt(s, 1)).toEqual({ transition: 1, k: 0, moving: false, held: true })
   })
 })

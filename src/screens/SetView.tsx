@@ -4,7 +4,7 @@ import { useMarks } from '../app/marksContext'
 import { goBack, href, navigate } from '../app/router'
 import { useSets } from '../app/setsContext'
 import { formatDose, getExercise } from '../exercises'
-import type { Dose, Phase } from '../exercises/types'
+import type { Dose, Exercise, Phase } from '../exercises/types'
 import { Figure } from '../figure/Figure'
 import type { Profile } from '../profile/types'
 import {
@@ -21,8 +21,11 @@ import {
   withDose,
   type DoseField,
   type SetItem,
+  type Timed,
 } from '../sets/edit'
 import { setMinutes } from '../sets/minutes'
+import { canTime, doseOf, startingTimes, stepTimed, TIMED_LIMITS, withTimed } from '../sets/timed'
+import { Segmented } from './controls'
 import { Freshen } from './FreshenPanel'
 
 const PHASE_LABEL: Record<Phase, string> = {
@@ -225,6 +228,7 @@ export function SetView({ id, profile }: { id: string; profile: Profile | null }
                   editing={editing === r.i}
                   onToggleDose={() => setEditing(editing === r.i ? null : r.i)}
                   onDose={(dose) => save(withDose(items, r.i, dose))}
+                  onTimed={(timed) => save(withTimed(items, r.i, timed))}
                 />
               ))}
               {showAt === visible.length && indicator}
@@ -284,6 +288,7 @@ function SetRow({
   editing,
   onToggleDose,
   onDose,
+  onTimed,
 }: {
   item: SetItem
   index: number
@@ -298,10 +303,12 @@ function SetRow({
   editing: boolean
   onToggleDose: () => void
   onDose: (dose: Dose) => void
+  onTimed: (timed: Timed | null) => void
 }) {
   const e = getExercise(item.exerciseId)
   const v = e?.[item.version] ?? e?.standard
   const name = e?.name ?? 'No longer available'
+  const amount = formatDose(doseOf(item, e))
   return (
     <>
       {before}
@@ -338,16 +345,16 @@ function SetRow({
                 type="button"
                 className="dose-btn"
                 aria-expanded={editing}
-                aria-label={`${formatDose(item.dose)}, change amount for ${name}`}
+                aria-label={`${amount}, change amount for ${name}`}
                 onClick={onToggleDose}
               >
-                {formatDose(item.dose)}
+                {amount}
                 <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />
                 </svg>
               </button>
             ) : (
-              formatDose(item.dose)
+              amount
             )}
             {item.version !== 'standard' && ` · ${item.version}`}
           </span>
@@ -380,28 +387,106 @@ function SetRow({
           </button>
         </div>
       </li>
-      {editing && v && <DoseEditor name={name} dose={item.dose} onDose={onDose} />}
+      {editing && e && v && (
+        <DoseEditor name={name} item={item} exercise={e} onDose={onDose} onTimed={onTimed} />
+      )}
     </>
   )
 }
 
 const FIELD_LABEL: Record<DoseField, string> = { reps: 'Reps', sets: 'Sets', seconds: 'Seconds' }
 
-/** Steppers for the item's own reps and sets, or seconds (011 US3). */
+const HOW_LABEL = { reps: 'Repetitions', timed: 'Timed' }
+const HOW_OPTIONS = ['reps', 'timed'] as const
+
+/**
+ * Steppers for the item's own reps and sets, or seconds (011 US3). An exercise that can be done
+ * by time also offers Repetitions or Timed, with seconds for each position (021).
+ */
 function DoseEditor({
   name,
-  dose,
+  item,
+  exercise,
   onDose,
+  onTimed,
 }: {
   name: string
-  dose: Dose
+  item: SetItem
+  exercise: Exercise
   onDose: (dose: Dose) => void
+  onTimed: (timed: Timed | null) => void
 }) {
+  const dose = item.dose
+  const version = exercise[item.version]
+  const offered = version !== undefined && canTime(exercise, version)
+  // The times in use: none when the item is counted.
+  const amount = doseOf(item, exercise)
+  const timed = amount.kind === 'time' && amount.switchAt !== undefined ? item.timed : undefined
   const [lo, hi] = dose.range
   const unit = dose.kind === 'time' ? ' s' : dose.repsNote ? ` ${dose.repsNote}` : ''
   const out = !inRange(dose)
+  const how = offered && (
+    <Segmented
+      label={`How to do ${name}`}
+      options={HOW_OPTIONS}
+      labels={HOW_LABEL}
+      value={timed ? 'timed' : 'reps'}
+      onChange={(next) => {
+        if (next === 'timed' && !timed) onTimed(startingTimes(exercise))
+        if (next === 'reps' && timed) onTimed(null)
+      }}
+    />
+  )
+  if (timed && version) {
+    return (
+      <li className="dose-editor" aria-label={`Amount for ${name}`}>
+        {how}
+        {(['first', 'second'] as const).map((which, frame) => {
+          const value = timed[which]
+          const label = `${which === 'first' ? 'First' : 'Second'} position`
+          const step = (delta: 1 | -1) => onTimed(stepTimed(timed, which, delta))
+          return (
+            <div key={which} className="stepper stepper--pose">
+              <span className="stepper__pose" aria-hidden="true">
+                <Figure spec={version.figure} frame={frame} />
+              </span>
+              <span className="stepper__label">{label}</span>
+              <div className="stepper__adjust">
+                <button
+                  type="button"
+                  className="stepper__btn"
+                  aria-label={`Fewer seconds, ${label.toLowerCase()}`}
+                  disabled={value <= TIMED_LIMITS.min}
+                  onClick={() => step(-1)}
+                >
+                  −
+                </button>
+                <output className="stepper__value" aria-live="polite" aria-label={label}>
+                  {value} s
+                </output>
+                <button
+                  type="button"
+                  className="stepper__btn"
+                  aria-label={`More seconds, ${label.toLowerCase()}`}
+                  disabled={value >= TIMED_LIMITS.max}
+                  onClick={() => step(1)}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          )
+        })}
+        <p className="small muted dose-hint">
+          Hold each position instead of counting. The switch comes after {timed.first} s
+          {dose.perSide ? ', on each side' : ''}.
+        </p>
+      </li>
+    )
+  }
   return (
     <li className="dose-editor" aria-label={`Amount for ${name}`}>
+      {how}
       {doseFields(dose).map((field) => {
         const value = doseValue(dose, field) ?? 0
         const { min, max } = DOSE_LIMITS[field]
