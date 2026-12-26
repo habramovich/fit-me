@@ -13,6 +13,7 @@ import {
   searchExercises,
 } from './index'
 import { focusFit } from './focus'
+import { stationOf } from './position'
 import type { Exercise, FigureSpec, Limbs, Point, Pose, TimeDose, Version } from './types'
 
 const isPoint = (p: unknown): p is Point =>
@@ -164,6 +165,13 @@ describe('exercise library', () => {
       for (const v of [e.standard, e.easier, e.harder].filter(Boolean) as Version[]) {
         if (v.caution !== undefined) checkCaution(v.caution, `${e.id} version`)
         for (const line of [...v.steps, ...v.cues]) expect(line, e.id).not.toMatch(SAFETY_WORDS)
+      }
+    })
+
+    it('keeps cardio standing, without a wall or chair (022)', () => {
+      if (e.technique !== 'cardio') return
+      for (const v of [e.standard, e.easier, e.harder].filter(Boolean) as Version[]) {
+        expect(stationOf(e, v), e.id).toBe('standing')
       }
     })
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { allExercises, getExercise } from '../exercises'
 import { FOCUS_ORDER, focusFit, type Focus } from '../exercises/focus'
-import { placeOf, type Place } from '../exercises/position'
+import { placeOf, stationOf, type Place } from '../exercises/position'
 import type { BodyArea, Exercise, Technique, Version } from '../exercises/types'
 import { DEFAULT_PROFILE, type Profile, type RoutineId } from '../profile/types'
 import {
@@ -20,6 +20,7 @@ import {
   type PlanItem,
   type PlanResult,
 } from './plan'
+import { blockOf, followsOrder } from './order'
 import { seededRandom } from './random'
 import { ROUTINE_ORDER, ROUTINES, routineForTime } from './routines'
 
@@ -1330,5 +1331,331 @@ describe('position (019)', () => {
         expect(main, `${routine} ${place}`).toEqual([])
       }
     }
+  })
+})
+
+describe('order of a plan (022)', () => {
+  const LIBRARY = new Map(allExercises.map((e) => [e.id, e]))
+  const everything: Profile = {
+    ...DEFAULT_PROFILE,
+    level: 'intermediate',
+    equipment: ['mat', 'chair', 'wall', 'band', 'kettlebell', 'strap', 'block'],
+  }
+  const profiles: Profile[] = [DEFAULT_PROFILE, everything, { ...DEFAULT_PROFILE, equipment: [] }]
+  const day = (d: number) => new Date(Date.UTC(2026, 8, 1 + d)).toISOString().slice(0, 10)
+  const plan = (profile: Profile, routine: RoutineId, minutes: number, today: string) => {
+    const result = makePlan({
+      library: allExercises,
+      profile,
+      routine,
+      minutes,
+      marks: {},
+      history: EMPTY_HISTORY,
+      today,
+      generation: 0,
+      covered: [],
+    })
+    return result.kind === 'plan' ? result.items : []
+  }
+  const stations = (items: PlanItem[]) =>
+    items
+      .filter((i) => i.phase === 'main')
+      .map((i) => stationOf(LIBRARY.get(i.exerciseId)!, LIBRARY.get(i.exerciseId)![i.version]!))
+
+  it('keeps every part in order, over 200 days', () => {
+    for (const profile of profiles) {
+      for (const routine of ROUTINE_ORDER) {
+        for (const minutes of [10, 30]) {
+          for (let d = 0; d < 200; d++) {
+            const items = plan(profile, routine, minutes, day(d))
+            const where = `${routine} ${minutes} ${day(d)}`
+            for (const phase of ['warmup', 'main', 'cooldown'] as const) {
+              expect(followsOrder(phase, items, LIBRARY), `${where} ${phase}`).toBe(true)
+            }
+          }
+        }
+      }
+    }
+  }, 120_000)
+
+  it('keeps cardio as one block after 1–3 exercises (SC-004)', () => {
+    const likesCardio: Profile = {
+      ...everything,
+      techniques: { ...everything.techniques, cardio: 'lots' },
+    }
+    let withBoth = 0
+    for (const routine of ROUTINE_ORDER) {
+      for (const minutes of [10, 30]) {
+        for (let d = 0; d < 200; d++) {
+          const items = plan(likesCardio, routine, minutes, day(d))
+          const where = `${routine} ${minutes} ${day(d)}`
+          const main = items.filter((i) => i.phase === 'main')
+          const cardio = main.map((i) => LIBRARY.get(i.exerciseId)!.technique === 'cardio')
+          const count = cardio.filter(Boolean).length
+          expect(followsOrder('main', items, LIBRARY), where).toBe(true)
+          if (routine === 'cardio') expect(count, where).toBe(main.length)
+          else if (count > 0 && count < main.length) {
+            withBoth++
+            const at = cardio.indexOf(true)
+            expect(at >= 1 && at <= 3, where).toBe(true)
+            expect(cardio.slice(at, at + count), where).toEqual(Array(count).fill(true))
+          }
+        }
+      }
+    }
+    expect(withBoth).toBeGreaterThan(100)
+  }, 120_000)
+
+  it('changes place about twice in a long Strength keeper (SC-002)', () => {
+    let changes = 0
+    for (let d = 0; d < 200; d++) {
+      const places = stations(plan(everything, 'strength', 30, day(d)))
+      changes += places.filter((p, i) => i > 0 && p !== places[i - 1]).length
+    }
+    expect(changes / 200).toBeLessThanOrEqual(2.5)
+  }, 30_000)
+
+  it('does not start with the same place every day (SC-005)', () => {
+    const first = new Set(
+      Array.from({ length: 30 }, (_, d) => stations(plan(everything, 'calm', 30, day(d)))[0]),
+    )
+    expect(first.size).toBeGreaterThan(1)
+  })
+
+  it('gives the same order for the same input', () => {
+    const once = plan(everything, 'strength', 30, day(3))
+    expect(plan(everything, 'strength', 30, day(3))).toEqual(once)
+  })
+})
+
+describe('no cardio in the cool-down (022 US2)', () => {
+  const LIBRARY = new Map(allExercises.map((e) => [e.id, e]))
+  /** Old picks that put cardio in the cool-down. */
+  const picks: Profile = {
+    ...DEFAULT_PROFILE,
+    phasePrefs: { 'march-in-place': ['cooldown'], 'step-touch': ['warmup', 'cooldown'] },
+  }
+  const isCardio = (i: { exerciseId: string }) => LIBRARY.get(i.exerciseId)?.technique === 'cardio'
+  const base = (routine: RoutineId, minutes: number, generation = 0): PlanInput => ({
+    library: allExercises,
+    profile: picks,
+    routine,
+    minutes,
+    marks: {},
+    history: EMPTY_HISTORY,
+    today: '2026-10-05',
+    generation,
+    covered: [],
+  })
+  const planned = (input: PlanInput): KeptItem[] => {
+    const result = makePlan(input)
+    return result.kind === 'plan' ? result.items.map((i) => ({ ...i, passed: [] })) : []
+  }
+  const coolCardio = (items: readonly PlanItem[]) =>
+    items.filter((i) => i.phase === 'cooldown' && isCardio(i))
+
+  it('has none in new plans, also with a Cool-down pick (SC-003)', () => {
+    for (const routine of ROUTINE_ORDER) {
+      for (const minutes of [15, 30]) {
+        for (let g = 0; g < 100; g++) {
+          const items = planned(base(routine, minutes, g))
+          expect(coolCardio(items), `${routine} ${minutes} ${g}`).toEqual([])
+        }
+      }
+    }
+  }, 60_000)
+
+  it('has none in a focus plan that runs short of exercises', () => {
+    const profile: Profile = { ...DEFAULT_PROFILE, equipment: [] }
+    for (const routine of ['desk', 'strength'] as const) {
+      for (const focus of FOCUS_ORDER) {
+        for (let d = 1; d <= 14; d++) {
+          const today = `2026-09-${String(d).padStart(2, '0')}`
+          const items = planned({ ...base(routine, 45), profile, focus, today })
+          expect(coolCardio(items), `${routine} ${focus} ${today}`).toEqual([])
+        }
+      }
+    }
+  }, 60_000)
+
+  it('gives none by swapping or repairing', () => {
+    for (const routine of ROUTINE_ORDER) {
+      const input = base(routine, 30)
+      let items = planned(input)
+      const slots = items.flatMap((it, i) => (it.phase === 'cooldown' ? [i] : []))
+      for (const slot of slots) {
+        const gone = items[slot].exerciseId
+        const repaired = repairPlan({ ...input, marks: { [gone]: 'notForMe' } }, items)
+        expect(coolCardio(repaired.items), routine).toEqual([])
+        for (let n = 0; n < 20; n++) {
+          items = swapItem(input, items, slot)
+          expect(coolCardio(items), routine).toEqual([])
+        }
+      }
+    }
+  })
+
+  it('offers the exercises meant for the part before the borrowed ones', () => {
+    const input = base('strength', 20)
+    let items = planned(input)
+    const slot = items.findIndex((i) => i.phase === 'cooldown')
+    let borrowed = false
+    for (let n = 0; n < 80; n++) {
+      items = swapItem(input, items, slot)
+      // A new round starts once every alternative has been passed.
+      if (items[slot].passed.length === 1) borrowed = false
+      const own = LIBRARY.get(items[slot].exerciseId)!.phases.includes('cooldown')
+      if (own) expect(borrowed).toBe(false)
+      else borrowed = true
+    }
+  })
+
+  it('keeps cardio out of a Calm morning warm-up, even when picked', () => {
+    const gentle: Exercise = {
+      ...LIBRARY.get('march-in-place')!,
+      id: 'gentle-march',
+      intensity: 'gentle',
+    }
+    const library = [...allExercises, gentle]
+    const profile: Profile = {
+      ...DEFAULT_PROFILE,
+      techniques: { ...DEFAULT_PROFILE.techniques, cardio: 'lots' },
+      phasePrefs: { 'gentle-march': ['warmup'] },
+    }
+    for (let g = 0; g < 50; g++) {
+      const items = planned({ ...base('calm', 30, g), library, profile })
+      const warmup = items.filter((i) => i.phase === 'warmup').map((i) => i.exerciseId)
+      expect(warmup).not.toContain('gentle-march')
+    }
+    const inStrength = Array.from({ length: 50 }, (_, g) =>
+      planned({ ...base('strength', 30, g), library, profile }),
+    ).filter((items) => items.some((i) => i.phase === 'warmup' && i.exerciseId === 'gentle-march'))
+    expect(inStrength.length).toBeGreaterThan(0)
+  })
+})
+
+describe('changes keep the order (022 US4)', () => {
+  const LIBRARY = new Map(allExercises.map((e) => [e.id, e]))
+  const real = (id: string) => LIBRARY.get(id)!
+  const everything: Profile = {
+    ...DEFAULT_PROFILE,
+    level: 'intermediate',
+    equipment: ['mat', 'chair', 'wall', 'band', 'kettlebell', 'strap', 'block'],
+    techniques: { ...DEFAULT_PROFILE.techniques, cardio: 'lots' },
+  }
+  const base = (routine: RoutineId, d = 0): PlanInput => ({
+    library: allExercises,
+    profile: everything,
+    routine,
+    minutes: 30,
+    marks: {},
+    history: EMPTY_HISTORY,
+    today: new Date(Date.UTC(2026, 8, 1 + d)).toISOString().slice(0, 10),
+    generation: 0,
+    covered: [],
+  })
+  const planned = (input: PlanInput): KeptItem[] => {
+    const result = makePlan(input)
+    return result.kind === 'plan' ? result.items.map((i) => ({ ...i, passed: [] })) : []
+  }
+  const blockFor = (i: KeptItem) => blockOf(real(i.exerciseId), real(i.exerciseId)[i.version]!)
+
+  it('holds through ten swaps in a row, moving only the swapped exercise (FR-009)', () => {
+    for (const routine of ROUTINE_ORDER) {
+      for (let d = 0; d < 40; d++) {
+        const input = base(routine, d)
+        const plan = planned(input)
+        for (const start of plan.filter((i) => i.phase === 'main')) {
+          let items = plan
+          let current = start
+          for (let n = 0; n < 10; n++) {
+            const next = swapItem(input, items, items.indexOf(current))
+            const fresh = next.find((i) => !items.includes(i))
+            if (!fresh) break
+            expect(next.filter((i) => i !== fresh)).toEqual(items.filter((i) => i !== current))
+            expect(followsOrder('main', next, LIBRARY), `${routine} ${d} ${n}`).toBe(true)
+            items = next
+            current = fresh
+          }
+        }
+      }
+    }
+  }, 120_000)
+
+  it('offers the same block first (FR-008)', () => {
+    for (const routine of ROUTINE_ORDER) {
+      for (let d = 0; d < 20; d++) {
+        const input = base(routine, d)
+        const plan = planned(input)
+        const used = new Set(plan.map((i) => i.exerciseId))
+        plan.forEach((old, index) => {
+          if (old.phase !== 'main') return
+          const available = allExercises.some((e) => {
+            if (used.has(e.id)) return false
+            const key = eligible(e, input, ROUTINES[routine])
+            if (!key) return false
+            const c = { exercise: e, versionKey: key, version: e[key]!, jitter: 0 }
+            return (
+              fitsPhase(c, 'main', ROUTINES[routine]) && blockOf(e, c.version) === blockFor(old)
+            )
+          })
+          if (!available) return
+          const next = swapItem(input, plan, index)
+          expect(blockFor(next[index]), `${routine} ${d} ${old.exerciseId}`).toBe(blockFor(old))
+        })
+      }
+    }
+  }, 60_000)
+
+  it('changes only that position in a plan that was not in order', () => {
+    const input = base('strength')
+    const plan = planned(input)
+    const warm = plan.filter((i) => i.phase === 'warmup')
+    const cool = plan.filter((i) => i.phase === 'cooldown')
+    const main = plan.filter((i) => i.phase === 'main')
+    // Every other one from each end: an order from before this feature.
+    const mixed = main.map((_, i) => main[i % 2 ? main.length - 1 - (i >> 1) : i >> 1])
+    const items = [...warm, ...mixed, ...cool]
+    expect(followsOrder('main', items, LIBRARY)).toBe(false)
+    const slot = warm.length + 2
+    const next = swapItem(input, items, slot)
+    expect(next[slot].exerciseId).not.toBe(items[slot].exerciseId)
+    next.forEach((it, i) => i !== slot && expect(it).toBe(items[i]))
+  })
+
+  it('replaces two unusable items at once and keeps the order', () => {
+    for (let d = 0; d < 20; d++) {
+      const input = base('desk', d)
+      const plan = planned(input)
+      const gone = plan.filter((i) => i.phase === 'main').slice(0, 2)
+      const marks = Object.fromEntries(gone.map((i) => [i.exerciseId, 'notForMe' as const]))
+      const repaired = repairPlan({ ...input, marks }, plan)
+      for (const i of repaired.items) expect(marks[i.exerciseId]).toBeUndefined()
+      expect(followsOrder('main', repaired.items, LIBRARY)).toBe(true)
+    }
+  })
+
+  it('keeps an exercise before the cardio when the only one is removed', () => {
+    const kept = (exerciseId: string): KeptItem => ({
+      exerciseId,
+      version: 'standard',
+      phase: 'main',
+      dose: real(exerciseId).standard.dose,
+      reason: '',
+      seconds: 60,
+      passed: [],
+    })
+    const items = ['sit-to-stand', 'march-in-place', 'glute-bridge', 'superman', 'wall-sit'].map(
+      kept,
+    )
+    const library = items.map((i) => real(i.exerciseId))
+    expect(followsOrder('main', items, LIBRARY)).toBe(true)
+    const repaired = repairPlan(
+      { ...base('weekend'), library, marks: { 'sit-to-stand': 'notForMe' } },
+      items,
+    )
+    expect(repaired.items).toHaveLength(4)
+    expect(repaired.items[0].exerciseId).not.toBe('march-in-place')
+    expect(followsOrder('main', repaired.items, LIBRARY)).toBe(true)
   })
 })

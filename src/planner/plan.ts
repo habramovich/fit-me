@@ -2,6 +2,7 @@
 import type { Marks } from '../data/repo/marks'
 import { estimateSeconds } from '../exercises'
 import { FOCUS_WORD, focusFit, type Focus } from '../exercises/focus'
+import { pickedParts } from '../exercises/parts'
 import { placeOf, type PositionChoice } from '../exercises/position'
 import {
   BODY_AREA_LABEL,
@@ -16,6 +17,7 @@ import {
   type VersionKey,
 } from '../exercises/types'
 import type { Amount, Profile, RoutineId } from '../profile/types'
+import { arrange, blockOf, followsOrder, positionFor, rearrangeMain } from './order'
 import { hashSeed, seededRandom } from './random'
 import { ROUTINES, ROUTINE_ORDER, type RoutineDef } from './routines'
 
@@ -224,6 +226,12 @@ export function fitsPhase(
   routine: RoutineDef,
   relaxed = false,
 ): boolean {
+  // Cardio never cools a session down, nor warms up a Calm morning (022), whatever the picks say.
+  if (
+    c.exercise.technique === 'cardio' &&
+    (phase === 'cooldown' || (phase === 'warmup' && routine.id === 'calm'))
+  )
+    return false
   if (routine.mainTechniques) {
     const isMainTech = routine.mainTechniques.includes(c.exercise.technique)
     if (phase === 'main' ? !isMainTech : isMainTech) return false
@@ -453,29 +461,30 @@ function mainFitsFocus(ctx: Pick<Context, 'focus' | 'focusFallback'>, c: Candida
   return ctx.focus === 'full' || ctx.focusFallback || focusFit(c.exercise, ctx.focus) > 0
 }
 
+/** What a plan's random draws are seeded by: the day, session type, generation and focus. */
+function seedText(input: PlanInput): string {
+  const focus = effectiveFocus(input)
+  // The focus joins the seed only when there is one, so Full body plans are unchanged.
+  return `${input.today}|${input.routine}|${input.generation}${focus === 'full' ? '' : `|${focus}`}`
+}
+
 /** The eligible candidates (with their seeded jitter) and what scoring needs. */
 function context(input: PlanInput): Context {
   const routine = ROUTINES[input.routine]
   const focus = effectiveFocus(input)
-  // The focus joins the seed only when there is one, so Full body plans are unchanged.
-  const rng = seededRandom(
-    hashSeed(
-      `${input.today}|${input.routine}|${input.generation}${focus === 'full' ? '' : `|${focus}`}`,
-    ),
-  )
+  const rng = seededRandom(hashSeed(seedText(input)))
   const pool: Candidate[] = []
   const placed = { ...input, position: effectivePosition(input) }
   for (const e of input.library) {
     const key = eligible(e, placed, routine)
     const jitter = rng() * 1.2 // drawn for every exercise, so the sequence is stable
     if (!key) continue
-    const prefs = input.profile.phasePrefs[e.id]
     pool.push({
       exercise: e,
       versionKey: key,
       version: e[key]!,
       jitter,
-      prefs: prefs && prefs.length > 0 ? prefs : undefined,
+      prefs: pickedParts(e, input.profile.phasePrefs),
     })
   }
   const byId = new Map(input.library.map((e) => [e.id, e]))
@@ -642,17 +651,12 @@ export function makePlan(input: PlanInput): PlanResult {
   }
   trim()
 
-  // Calm morning ends on a breathing move when there is one in the cool-down.
-  if (input.routine === 'calm') {
-    const cool = picked.filter((p) => p.phase === 'cooldown')
-    const breath = cool.find((p) => byId.get(p.exerciseId)!.tags.includes('breathing'))
-    if (breath && cool[cool.length - 1] !== breath) {
-      picked.splice(picked.indexOf(breath), 1)
-      picked.push(breath)
-    }
-  }
-
-  const items: PlanItem[] = picked.map(({ score: _score, ...rest }) => rest)
+  // The order has its own seed, so it doesn't change which exercises are picked (022).
+  const ordered = arrange(picked, byId, {
+    routine: input.routine,
+    seed: hashSeed(`${seedText(input)}|order`),
+  })
+  const items: PlanItem[] = ordered.map(({ score: _score, ...rest }) => rest)
   const totalSeconds = items.reduce((sum, p) => sum + p.seconds, 0)
   return {
     kind: 'plan',
@@ -668,14 +672,25 @@ export function makePlan(input: PlanInput): PlanResult {
 
 // ---------- Changing a kept plan (spec 006 R3) ----------
 
-/** The best candidate for slot `index`, other than the plan's other items and `exclude`. */
+interface Alternative {
+  c: Candidate
+  s: Scored
+  /** Where it goes in the plan, once the old item is taken out. */
+  at: number
+}
+
+/**
+ * The best candidate for slot `index`, other than the plan's other items and `exclude`. Exercises
+ * meant for the part come before borrowed ones, and among each, those of the same block. One that
+ * would break a part that is in order goes elsewhere in it, or is left out (022).
+ */
 function bestAlternative(
   input: PlanInput,
   ctx: Context,
   items: readonly KeptItem[],
   index: number,
   exclude: readonly string[],
-): { c: Candidate; s: Scored } | null {
+): Alternative | null {
   const item = items[index]
   const used = new Usage()
   items.forEach((it, i) => i !== index && used.add(it.exerciseId, it.phase))
@@ -692,20 +707,42 @@ function bestAlternative(
     }).length,
     firstOfPhase: false,
   }
-  let best: { c: Candidate; s: Scored } | null = null
+  // Unknown when the old exercise has left the library.
+  const old = ctx.byId.get(item.exerciseId)
+  const oldBlock = old?.[item.version] && blockOf(old, old[item.version]!)
+  const ordered = followsOrder(item.phase, items, ctx.byId)
+  const part = items.filter((it) => it.phase === item.phase)
+  const from = part.indexOf(item)
+  const rest = part.filter((it) => it !== item)
+  let best: (Alternative & { tier: number }) | null = null
   for (const c of ctx.usable) {
     if (exclude.includes(c.exercise.id)) continue
     if (!used.canUse(c, item.phase) || !fitsPhase(c, item.phase, ctx.routine, true)) continue
     if (item.phase === 'main' && !mainFitsFocus(ctx, c)) continue
     const s = score(c, input, ctx.routine, st, ctx.recentAreas)
-    if (
+    const tier =
+      (fitsPhase(c, item.phase, ctx.routine) ? 0 : 2) +
+      (blockOf(c.exercise, c.version) === oldBlock ? 0 : 1)
+    const better =
       !best ||
-      s.score > best.s.score ||
-      (s.score === best.s.score && c.exercise.id < best.c.exercise.id)
-    )
-      best = { c, s }
+      tier < best.tier ||
+      (tier === best.tier &&
+        (s.score > best.s.score ||
+          (s.score === best.s.score && c.exercise.id < best.c.exercise.id)))
+    if (!better) continue
+    const next = { ...item, exerciseId: c.exercise.id, version: c.versionKey }
+    const at = ordered ? positionFor(item.phase, rest, next, from, ctx.byId) : from
+    if (at === null) continue
+    best = { c, s, tier, at: index - from + at }
   }
   return best
+}
+
+/** The plan with the item at `index` replaced by `next`, which goes to position `at`. */
+function put(items: readonly KeptItem[], index: number, next: KeptItem, at: number): KeptItem[] {
+  const out = items.filter((_, i) => i !== index)
+  out.splice(at, 0, next)
+  return out
 }
 
 /** The candidate as a plan item filling the same time as `slot`. */
@@ -728,7 +765,8 @@ function fillSlot(slot: KeptItem, { c, s }: { c: Candidate; s: Scored }, passed:
 
 /**
  * Swaps slot `index` for the best alternative that hasn't been in that slot yet. Once every
- * alternative has been passed, the cycle starts again. Other items are unchanged.
+ * alternative has been passed, the cycle starts again. Other items are unchanged and keep their
+ * order.
  */
 export function swapItem(input: PlanInput, items: readonly KeptItem[], index: number): KeptItem[] {
   const item = items[index]
@@ -741,8 +779,7 @@ export function swapItem(input: PlanInput, items: readonly KeptItem[], index: nu
     best = bestAlternative(input, ctx, items, index, passed)
   }
   if (!best) return [...items]
-  const next = fillSlot(item, best, passed)
-  return items.map((it, i) => (i === index ? next : it))
+  return put(items, index, fillSlot(item, best, passed), best.at)
 }
 
 export type Unfit = 'notForMe' | 'profile' | 'removed'
@@ -784,22 +821,21 @@ export function repairPlan(
   const name = (id: string) => ctx.byId.get(id)?.name ?? 'An exercise'
   let out = [...items]
   const notes: string[] = []
-  for (let i = 0; i < out.length;) {
-    const why = unfit(input, ctx.byId, out[i])
-    if (!why) {
-      i++
-      continue
-    }
-    const old = out[i]
+  // By identity, not index: a replacement can move to keep the order (022).
+  for (const old of items) {
+    const why = unfit(input, ctx.byId, old)
+    if (!why) continue
+    const i = out.indexOf(old)
     const best = bestAlternative(input, ctx, out, i, [old.exerciseId])
     if (best) {
-      out = out.map((it, j) => (j === i ? fillSlot(old, best, []) : it))
+      out = put(out, i, fillSlot(old, best, []), best.at)
       notes.push(
         `${name(old.exerciseId)} ${UNFIT_TEXT[why]}, so it was swapped for ${best.c.exercise.name}.`,
       )
-      i++
     } else {
-      out = out.filter((_, j) => j !== i)
+      const ordered = followsOrder('main', out, ctx.byId)
+      out = out.filter((it) => it !== old)
+      if (ordered && !followsOrder('main', out, ctx.byId)) out = rearrangeMain(out, ctx.byId)
       notes.push(`${name(old.exerciseId)} ${UNFIT_TEXT[why]}; nothing else fits there.`)
     }
   }

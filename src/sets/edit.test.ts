@@ -73,6 +73,13 @@ describe('set editing', () => {
     expect(ids(addItem(base, it_('x', 'main')))).toEqual(['w:a', 'w:b', 'm:c', 'm:d', 'm:x', 'c:e'])
   })
 
+  it('can add at a position within the part (022)', () => {
+    const x = it_('x', 'main')
+    expect(ids(addItem(base, x, 0))).toEqual(['w:a', 'w:b', 'm:x', 'm:c', 'm:d', 'c:e'])
+    expect(ids(addItem(base, x, 1))).toEqual(['w:a', 'w:b', 'm:c', 'm:x', 'm:d', 'c:e'])
+    expect(ids(addItem(base, x, 99))).toEqual(['w:a', 'w:b', 'm:c', 'm:d', 'm:x', 'c:e'])
+  })
+
   it(`caps a set at ${MAX_SET_ITEMS} items`, () => {
     const full = Array.from({ length: MAX_SET_ITEMS }, (_, i) => it_(`x${i}`, 'main'))
     expect(addItem(full, it_('y', 'main'))).toBe(full)

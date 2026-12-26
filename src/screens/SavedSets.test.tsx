@@ -1,5 +1,5 @@
 // Saving and adding to sets from the plan, the exercise page and the Library (spec 004).
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MarksProvider } from '../app/marks'
@@ -103,6 +103,23 @@ describe('Exercise page', () => {
       />,
     )
     expect(screen.getByText(/may use it in both/)).toBeInTheDocument()
+  })
+
+  it('offers no Cool-down for cardio and ignores an old pick (022)', async () => {
+    withSets(
+      <ExerciseDetail
+        id="march-in-place"
+        uid="u1"
+        profile={{ ...DEFAULT_PROFILE, phasePrefs: { 'march-in-place': ['cooldown'] } }}
+      />,
+    )
+    const parts = within(screen.getByRole('group', { name: 'I like this as' }))
+    expect(parts.queryByRole('button', { name: 'Cool-down' })).not.toBeInTheDocument()
+    expect(screen.getByText(/No preference/)).toBeInTheDocument()
+    await userEvent.click(parts.getByRole('button', { name: 'Warm-up' }))
+    expect(saveProfile).toHaveBeenCalledWith('u1', {
+      phasePrefs: { 'march-in-place': ['warmup'] },
+    })
   })
 
   it('adds the exercise to an existing set in the chosen part', async () => {
