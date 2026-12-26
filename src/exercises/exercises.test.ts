@@ -131,6 +131,18 @@ describe('exercise library', () => {
       if (e.harder) checkVersion(e.harder)
     })
 
+    it('can be placed as standing, chair or mat (019)', () => {
+      for (const v of [e.standard, e.easier, e.harder].filter(Boolean) as Version[]) {
+        const position = v.position ?? e.position
+        const equipment = v.equipment ?? e.equipment
+        const chair = equipment.includes('chair')
+        const mat = equipment.includes('mat')
+        if (position === 'seated') expect(Number(chair) + Number(mat), e.id).toBe(1)
+        else if (position === 'standing') expect(mat, e.id).toBe(false)
+        else expect(mat, e.id).toBe(true)
+      }
+    })
+
     it('has a pace that fits its dose (006 FR-007)', () => {
       for (const v of [e.standard, e.easier, e.harder].filter(Boolean) as Version[]) {
         const pace = paceOf(e, v)

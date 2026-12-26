@@ -16,3 +16,15 @@ describe('planId (013)', () => {
     expect(planId('strength', 20, 'core')).not.toBe(planId('strength', 20))
   })
 })
+
+describe('planId with a position (019)', () => {
+  it('keeps the old ids for Any position', () => {
+    expect(planId('strength', 20, 'full', 'any')).toBe('strength-20')
+    expect(planId('strength', 20, 'core', 'any')).toBe('strength-20-core')
+  })
+
+  it('adds the position last', () => {
+    expect(planId('strength', 20, 'full', 'standing')).toBe('strength-20-standing')
+    expect(planId('strength', 20, 'core', 'standing')).toBe('strength-20-core-standing')
+  })
+})

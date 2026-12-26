@@ -2,6 +2,7 @@
 import type { Marks } from '../data/repo/marks'
 import { estimateSeconds } from '../exercises'
 import { FOCUS_WORD, focusFit, type Focus } from '../exercises/focus'
+import { placeOf, type PositionChoice } from '../exercises/position'
 import {
   BODY_AREA_LABEL,
   TECHNIQUE_LABEL,
@@ -51,11 +52,19 @@ export interface PlanInput {
   covered: readonly Cover[]
   /** A body focus for the session (spec 013); absent or `full` plans as before. */
   focus?: Focus
+  /** Plan the whole session in one position (spec 019); absent or `any` plans as before. */
+  position?: PositionChoice
 }
 
 /** The focus a plan is made with: Cardio ignores it. */
 export function effectiveFocus(input: Pick<PlanInput, 'focus' | 'routine'>): Focus {
   return input.routine === 'cardio' ? 'full' : (input.focus ?? 'full')
+}
+
+/** The position a plan is made with: Any when the session type can't be planned there. */
+export function effectivePosition(input: Pick<PlanInput, 'position' | 'routine'>): PositionChoice {
+  const p = input.position ?? 'any'
+  return p !== 'any' && ROUTINES[input.routine].places.includes(p) ? p : 'any'
 }
 
 /** Below this many main-capable exercises that fit a focus, the plan mixes in others (013 FR-005). */
@@ -141,14 +150,18 @@ function equipmentOf(e: Exercise, v: Version) {
 
 const LEVEL_RANK: Record<Level, number> = { beginner: 0, intermediate: 1, advanced: 2 }
 
+const VERSION_RANK: Record<VersionKey, number> = { easier: 0, standard: 1, harder: 2 }
+
 /**
  * Picks the version for this person and routine, or null if none fits. A go-easy area, or an
- * exercise above the person's level, prefers the easier version (012).
+ * exercise above the person's level, prefers the easier version (012). With a position (019), the
+ * version must be done there and may not be harder than the usual one.
  */
 export function chooseVersion(
   e: Exercise,
   profile: Profile,
   routine: RoutineDef,
+  position: PositionChoice = 'any',
 ): VersionKey | null {
   const goEasy = e.loadsAreas.some((a) => profile.goEasyAreas.includes(a))
   let preferred: VersionKey[]
@@ -164,22 +177,29 @@ export function chooseVersion(
     if (low.length > 0) preferred = low
   }
   const have = new Set<string>(['none', ...profile.equipment])
-  for (const key of preferred) {
+  const fits = (key: VersionKey) => {
     const v = e[key]
-    if (!v) continue
+    if (!v) return false
     const equipment = equipmentOf(e, v)
-    if (!equipment.every((q) => have.has(q))) continue
-    if (routine.positions && !routine.positions.includes(positionOf(e, v))) continue
-    if (routine.equipment && !equipment.every((q) => routine.equipment!.includes(q))) continue
-    return key
+    if (!equipment.every((q) => have.has(q))) return false
+    if (routine.positions && !routine.positions.includes(positionOf(e, v))) return false
+    return !routine.equipment || equipment.every((q) => routine.equipment!.includes(q))
   }
-  return null
+  const usual = preferred.find(fits)
+  if (!usual) return null
+  if (position === 'any') return usual
+  return (
+    preferred.find(
+      (key) =>
+        fits(key) && VERSION_RANK[key] <= VERSION_RANK[usual] && placeOf(e, e[key]!) === position,
+    ) ?? null
+  )
 }
 
 /** The version of `e` this person can use in `routine`, or null if the exercise is out. */
 export function eligible(
   e: Exercise,
-  input: Pick<PlanInput, 'profile' | 'marks'>,
+  input: Pick<PlanInput, 'profile' | 'marks' | 'position'>,
   routine: RoutineDef,
 ): VersionKey | null {
   const { profile, marks } = input
@@ -191,7 +211,7 @@ export function eligible(
     !(e.intensity === 'vigorous' && profile.level === 'advanced')
   )
     return null
-  return chooseVersion(e, profile, routine)
+  return chooseVersion(e, profile, routine, input.position ?? 'any')
 }
 
 /**
@@ -444,8 +464,9 @@ function context(input: PlanInput): Context {
     ),
   )
   const pool: Candidate[] = []
+  const placed = { ...input, position: effectivePosition(input) }
   for (const e of input.library) {
-    const key = eligible(e, input, routine)
+    const key = eligible(e, placed, routine)
     const jitter = rng() * 1.2 // drawn for every exercise, so the sequence is stable
     if (!key) continue
     const prefs = input.profile.phasePrefs[e.id]
@@ -786,7 +807,8 @@ export function repairPlan(
 }
 
 /** The routine with the most usable exercises, other than the requested one. */
-function suggestRoutine(input: PlanInput): RoutineId | null {
+function suggestRoutine(requested: PlanInput): RoutineId | null {
+  const input = { ...requested, position: effectivePosition(requested) }
   let best: RoutineId | null = null
   let bestCount = MIN_CANDIDATES - 1
   for (const id of ROUTINE_ORDER) {

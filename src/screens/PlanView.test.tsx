@@ -7,6 +7,8 @@ import { ScheduleContext, type ScheduleValue } from '../app/scheduleContext'
 import type { KeptPlan } from '../data/repo/plans'
 import type { Marks } from '../data/repo/marks'
 import type { Focus } from '../exercises/focus'
+import type { Place } from '../exercises/position'
+import { getExercise } from '../exercises'
 import { EMPTY_HISTORY, type KeptItem } from '../planner/plan'
 import { DEFAULT_PROFILE } from '../profile/types'
 import { PlanView } from './PlanView'
@@ -32,8 +34,13 @@ const repo = vi.hoisted(() => ({
   updatePlanItems: vi.fn(),
   markPlanViewed: vi.fn(),
   markPlanUsed: vi.fn(),
-  planId: (routine: string, minutes: number, focus = 'full') =>
-    focus === 'full' ? `${routine}-${minutes}` : `${routine}-${minutes}-${focus}`,
+  planId: (routine: string, minutes: number, focus = 'full', position = 'any') =>
+    [
+      routine,
+      minutes,
+      ...(focus === 'full' ? [] : [focus]),
+      ...(position === 'any' ? [] : [position]),
+    ].join('-'),
 }))
 vi.mock('../data/repo/plans', () => repo)
 
@@ -46,11 +53,12 @@ const profile = {
 const noSchedule: Partial<ScheduleValue> = { items: [], attendance: [] }
 
 function renderPlan(
-  routine: 'calm' | 'cardio' | 'strength',
+  routine: 'calm' | 'cardio' | 'strength' | 'weekend',
   history: typeof EMPTY_HISTORY | null = EMPTY_HISTORY,
   over: Partial<typeof profile> = {},
   schedule: Partial<ScheduleValue> = noSchedule,
   focus?: Focus,
+  position?: Place,
 ) {
   const value: ScheduleValue = {
     uid: 'u1',
@@ -68,7 +76,12 @@ function renderPlan(
       <PlansProvider uid="u1">
         <ScheduleContext.Provider value={value}>
           <PlanView
-            params={{ routine, minutes: 15, ...(focus ? { focus } : {}) }}
+            params={{
+              routine,
+              minutes: 15,
+              ...(focus ? { focus } : {}),
+              ...(position ? { position } : {}),
+            }}
             profile={{ ...profile, ...over }}
             history={history}
           />
@@ -93,6 +106,7 @@ const keptCalm = (): KeptPlan => ({
   routine: 'calm',
   minutes: 15,
   focus: 'full',
+  position: 'any',
   generation: 2,
   items: [
     item('cat-cow', 'warmup'),
@@ -258,5 +272,54 @@ describe('PlanView', () => {
     renderPlan('calm', null)
     expect(screen.getByText('Planning…')).toBeInTheDocument()
     expect(repo.getPlan).not.toHaveBeenCalled()
+  })
+})
+
+describe('PlanView with a position (019)', () => {
+  const nameBox = async () => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Save as set' }))
+    return screen.getByRole('textbox', { name: 'Name for this set' }) as HTMLInputElement
+  }
+
+  it('makes and keeps a plan per position, and shows it', async () => {
+    renderPlan('strength', EMPTY_HISTORY, {}, noSchedule, 'core', 'standing')
+    expect(await screen.findByText('Strength keeper · Core · Standing only')).toBeInTheDocument()
+    expect(repo.getPlan).toHaveBeenCalledWith('u1', 'strength-15-core-standing')
+    expect(repo.savePlan.mock.calls[0][1]).toMatchObject({
+      id: 'strength-15-core-standing',
+      position: 'standing',
+    })
+    expect((await nameBox()).value).toContain('Standing only')
+  })
+
+  it('keeps the position in a suggested set name, without the date when it is too long', async () => {
+    renderPlan('weekend', EMPTY_HISTORY, {}, noSchedule, 'mobility', 'standing')
+    expect((await nameBox()).value).toBe('Weekend longer · Mobility & stretching · Standing only')
+  })
+
+  it('offers any position when there is not enough in the chosen one', async () => {
+    renderPlan('calm', EMPTY_HISTORY, { equipment: ['mat'] }, noSchedule, undefined, 'chair')
+    expect(
+      await screen.findByText(/aren’t enough exercises for a calm morning, chair only, with your/),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Plan it in any position' })).toHaveAttribute(
+      'href',
+      '#/plan?r=calm&m=15',
+    )
+    expect(repo.savePlan).not.toHaveBeenCalled()
+  })
+
+  it('says so, rather than planning for ever, when a kept plan can no longer be used', async () => {
+    state.plans = [
+      {
+        ...keptCalm(),
+        id: 'calm-15-chair',
+        position: 'chair',
+        items: [{ ...item('chair-dip', 'main'), dose: getExercise('chair-dip')!.standard.dose }],
+      },
+    ]
+    renderPlan('calm', EMPTY_HISTORY, { equipment: ['mat'] }, noSchedule, undefined, 'chair')
+    expect(await screen.findByRole('link', { name: 'Plan it in any position' })).toBeInTheDocument()
+    expect(screen.queryByText('Planning…')).toBeNull()
   })
 })

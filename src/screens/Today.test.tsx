@@ -143,6 +143,7 @@ describe('Today: focus and starter sets (013)', () => {
       routine: 'strength',
       minutes: 20,
       focus: 'core',
+      position: 'any',
       generation: 0,
       items: [],
       notes: [],
@@ -180,5 +181,94 @@ describe('Today: focus and starter sets (013)', () => {
     state.value = schedule([])
     renderToday()
     expect(screen.getByRole('link', { name: 'Starter sets' })).toHaveAttribute('href', '#/starters')
+  })
+})
+
+describe('Today: position (019)', () => {
+  const group = () => screen.getByRole('group', { name: 'Position' })
+  const chip = (name: string) => within(group()).getByRole('button', { name })
+  const chips = () =>
+    within(group())
+      .getAllByRole('button')
+      .map((b) => b.textContent)
+  const session = (name: RegExp) => screen.getByRole('button', { name })
+  const planLink = () => screen.getByRole('link', { name: /^Plan my/ })
+
+  it('starts at Any position, and plans with the chosen one', async () => {
+    state.value = schedule([])
+    renderToday()
+    expect(chips()).toEqual(['Any position', 'Standing only', 'Chair only', 'Mat only'])
+    expect(chip('Any position')).toHaveAttribute('aria-pressed', 'true')
+    expect(planLink()).toHaveAttribute('href', '#/plan?r=calm&m=15')
+    await userEvent.click(chip('Standing only'))
+    expect(planLink()).toHaveTextContent('Plan my 15-minute calm morning, standing only')
+    expect(planLink()).toHaveAttribute('href', '#/plan?r=calm&m=15&p=standing')
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Focus' })).getByRole('button', { name: 'Core' }),
+    )
+    expect(planLink()).toHaveTextContent('for core, standing only')
+    expect(planLink()).toHaveAttribute('href', '#/plan?r=calm&m=15&f=core&p=standing')
+    await userEvent.click(session(/Strength keeper/))
+    await userEvent.click(screen.getByRole('button', { name: '30 min' }))
+    expect(planLink()).toHaveAttribute('href', '#/plan?r=strength&m=30&f=core&p=standing')
+  })
+
+  it('offers only what can work, and remembers the choice', async () => {
+    state.value = schedule([])
+    renderToday()
+    await userEvent.click(chip('Mat only'))
+    await userEvent.click(session(/Desk break/))
+    expect(chips()).toEqual(['Any position', 'Standing only', 'Chair only'])
+    expect(chip('Any position')).toHaveAttribute('aria-pressed', 'true')
+    expect(planLink().getAttribute('href')).not.toContain('p=')
+    await userEvent.click(session(/Cardio/))
+    expect(chips()).toEqual(['Any position', 'Standing only'])
+    await userEvent.click(session(/Strength keeper/))
+    expect(chip('Mat only')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('offers no Chair only without a chair', () => {
+    state.value = schedule([])
+    render(<Today name="Ann" profile={{ ...DEFAULT_PROFILE, equipment: ['mat'] }} />)
+    expect(chips()).toEqual(['Any position', 'Standing only', 'Mat only'])
+  })
+
+  it('shows the position on the planned session and keeps it in the links', () => {
+    state.value = schedule([])
+    const plan: KeptPlan = {
+      id: 'strength-20-core-standing',
+      routine: 'strength',
+      minutes: 20,
+      focus: 'core',
+      position: 'standing',
+      generation: 0,
+      items: [],
+      notes: [],
+      shortOfTime: false,
+      plannedAt: NOW,
+      viewedAt: NOW,
+      usedAt: null,
+      sessionId: null,
+    }
+    const value: PlansValue = {
+      uid: 'u',
+      plans: [plan],
+      latestUnused: plan,
+      put: () => {},
+      setItems: () => {},
+      viewed: () => {},
+    }
+    render(
+      <PlansContext.Provider value={value}>
+        <Today name="Ann" profile={DEFAULT_PROFILE} />
+      </PlansContext.Provider>,
+    )
+    expect(screen.getByText(/Strength keeper · Core · Standing only · 20 min/)).toBeInTheDocument()
+    for (const name of ['Start', 'Review']) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute(
+        'href',
+        expect.stringContaining('p=standing'),
+      )
+    }
   })
 })

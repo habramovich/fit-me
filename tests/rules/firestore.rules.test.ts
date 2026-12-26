@@ -346,6 +346,19 @@ describe('kept plans (006 rows 36–40)', () => {
     await assertFails(setDoc(ref(), kept({ focus: null })))
   })
 
+  it('36c. a plan may carry a known position (019), or none as before', async () => {
+    for (const position of ['any', 'standing', 'chair', 'mat'])
+      await assertSucceeds(setDoc(ref(), kept({ position })))
+    await assertSucceeds(setDoc(ref(), kept()))
+    await assertSucceeds(updateDoc(ref(), { notes: ['a note'] }))
+  })
+
+  it('36d. a plan with an unknown position is refused', async () => {
+    await assertFails(setDoc(ref(), kept({ position: 'kneeling' })))
+    await assertFails(setDoc(ref(), kept({ position: 3 })))
+    await assertFails(setDoc(ref(), kept({ position: null })))
+  })
+
   it('37. items must be a list of 1–40', async () => {
     await assertFails(setDoc(ref(), kept({ items: 'cat-cow' })))
     await assertFails(setDoc(ref(), kept({ items: [] })))

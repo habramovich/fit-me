@@ -1,12 +1,12 @@
 // Recent history for the planner, and the kept plan for a routine and length (spec 006 US1).
 import { useEffect, useMemo, useState } from 'react'
 import { useMarks } from '../app/marksContext'
+import type { PlanParams } from '../app/router'
 import { usePlans } from '../app/plansContext'
 import { useSchedule } from '../app/scheduleContext'
 import { getPlan, planId, type KeptPlan } from '../data/repo/plans'
 import { recentSessions } from '../data/repo/sessions'
 import { allExercises } from '../exercises'
-import type { Focus } from '../exercises/focus'
 import type { Profile, RoutineId } from '../profile/types'
 import { covers } from '../schedule/week'
 import { summariseHistory, todayKey } from './history'
@@ -14,6 +14,7 @@ import {
   coverNotes,
   EMPTY_HISTORY,
   effectiveFocus,
+  effectivePosition,
   focusNote,
   makePlan,
   repairPlan,
@@ -50,19 +51,19 @@ export type KeptPlanState =
     }
 
 /**
- * The plan the person has been shown for this routine, length and focus, made and kept on first
- * view (013: Cardio ignores the focus).
+ * The plan the person has been shown for this routine, length, focus and position, made and kept
+ * on first view (013: Cardio ignores the focus; 019: a position the routine lacks is ignored).
  * It changes only by Swap, Reshuffle, or a repair of items that no longer fit; once used, the
  * next view makes a new one. `profile` is null until the person's record has loaded.
  */
 export function useKeptPlan(
-  routine: RoutineId,
-  minutes: number,
-  focusChoice: Focus,
+  params: PlanParams,
   profile: Profile | null,
   history: HistorySummary | null,
 ): KeptPlanState {
-  const focus = effectiveFocus({ routine, focus: focusChoice })
+  const { routine, minutes } = params
+  const focus = effectiveFocus(params)
+  const position = effectivePosition(params)
   const { uid, plans, put, setItems } = usePlans()
   const { marks, loaded: marksLoaded } = useMarks()
   const [now] = useState(() => new Date())
@@ -76,7 +77,7 @@ export function useKeptPlan(
         : null,
     [schedule.items, schedule.attendance, now],
   )
-  const id = planId(routine, minutes, focus)
+  const id = planId(routine, minutes, focus, position)
   const watched = plans?.find((p) => p.id === id) ?? null
   const live = watched && watched.usedAt === null && watched.items.length > 0 ? watched : null
   /** The server's copy, read once when the watched list has no live plan. */
@@ -100,9 +101,22 @@ export function useKeptPlan(
             today,
             covered,
             focus,
+            position,
           }
         : null,
-    [plansLoaded, profile, history, marksLoaded, covered, routine, minutes, focus, marks, today],
+    [
+      plansLoaded,
+      profile,
+      history,
+      marksLoaded,
+      covered,
+      routine,
+      minutes,
+      focus,
+      position,
+      marks,
+      today,
+    ],
   )
 
   const fresh = (previous: KeptPlan | null) => {
@@ -119,6 +133,7 @@ export function useKeptPlan(
       routine,
       minutes,
       focus,
+      position,
       generation,
       items: result.items.map((i) => ({ ...i, passed: [] })),
       notes: result.notes,
@@ -163,7 +178,9 @@ export function useKeptPlan(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, repaired])
 
-  if (insufficient?.id === id && !live) {
+  // A kept plan with nothing left to use, which couldn't be remade, is also "not enough" (019).
+  const unusable = repaired !== null && repaired.items.length === 0
+  if (insufficient?.id === id && (!live || unusable)) {
     return { status: 'insufficient', suggestion: insufficient.suggestion }
   }
   if (!live || !input || !repaired || repaired.items.length === 0) return { status: 'loading' }

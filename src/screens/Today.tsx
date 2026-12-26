@@ -4,9 +4,10 @@ import { usePlans } from '../app/plansContext'
 import { useSchedule } from '../app/scheduleContext'
 import { useSets } from '../app/setsContext'
 import { FOCUS_LABEL, FOCUS_ORDER, FOCUS_WORD, type Focus } from '../exercises/focus'
+import { POSITION_LABEL, POSITION_WORD, type PositionChoice } from '../exercises/position'
 import { setMinutes } from '../sets/minutes'
 import { plannedLabel } from '../planner/history'
-import { ROUTINES, ROUTINE_ORDER, routineForTime } from '../planner/routines'
+import { offeredPositions, ROUTINES, ROUTINE_ORDER, routineForTime } from '../planner/routines'
 import type { Profile, RoutineId } from '../profile/types'
 import { useTodaySchedule, type TodaySchedule as TodayData } from '../schedule/useToday'
 import { attendanceFor } from '../schedule/week'
@@ -24,7 +25,12 @@ export function Today({ name, profile }: { name: string; profile: Profile }) {
   const today = useTodaySchedule()
   const { now, choice } = today
   // The person's own pick wins; otherwise today's planned session, else the time of day (R5).
-  const [pick, setPick] = useState<{ routine?: RoutineId; minutes?: number; focus?: Focus }>({})
+  const [pick, setPick] = useState<{
+    routine?: RoutineId
+    minutes?: number
+    focus?: Focus
+    position?: PositionChoice
+  }>({})
   const routine = pick.routine ?? choice?.routine ?? routineForTime(now)
   const minutes =
     pick.minutes ??
@@ -35,10 +41,21 @@ export function Today({ name, profile }: { name: string; profile: Profile }) {
   // A focus (013) is the person's own pick; it survives changing the session type or the time. Cardio
   // has no focus: it neither shows the choice nor sends one.
   const focus: Focus = routine === 'cardio' ? 'full' : (pick.focus ?? 'full')
-  const planParams = { routine, minutes, ...(focus === 'full' ? {} : { focus }) }
-  const pickRoutine = (id: RoutineId) => setPick((p) => ({ routine: id, focus: p.focus }))
+  // A position (019) is remembered too; where it can't work it shows as Any position.
+  const positions = offeredPositions(routine, profile.equipment)
+  const position =
+    pick.position && positions.includes(pick.position) ? pick.position : ('any' as const)
+  const planParams = {
+    routine,
+    minutes,
+    ...(focus === 'full' ? {} : { focus }),
+    ...(position === 'any' ? {} : { position }),
+  }
+  const pickRoutine = (id: RoutineId) =>
+    setPick((p) => ({ routine: id, focus: p.focus, position: p.position }))
   const setChosenMinutes = (m: number) => setPick((p) => ({ ...p, routine, minutes: m }))
   const setFocus = (f: Focus) => setPick((p) => ({ ...p, focus: f }))
+  const setPosition = (at: PositionChoice) => setPick((p) => ({ ...p, position: at }))
   const minuteOptions = [...new Set([...MINUTES, minutes])].sort((a, b) => a - b)
 
   return (
@@ -60,7 +77,8 @@ export function Today({ name, profile }: { name: string; profile: Profile }) {
           <h2 id="kept-h">Your planned session</h2>
           <p>
             {ROUTINES[kept.routine].name}
-            {kept.focus !== 'full' && ` · ${FOCUS_LABEL[kept.focus]}`} · {kept.minutes} min
+            {kept.focus !== 'full' && ` · ${FOCUS_LABEL[kept.focus]}`}
+            {kept.position !== 'any' && ` · ${POSITION_LABEL[kept.position]}`} · {kept.minutes} min
             {plannedLabel(kept.plannedAt, now) && (
               <span className="muted small"> · {plannedLabel(kept.plannedAt, now)}</span>
             )}
@@ -145,6 +163,23 @@ export function Today({ name, profile }: { name: string; profile: Profile }) {
         </section>
       )}
 
+      <section className="stack" aria-labelledby="position-h">
+        <h2 id="position-h">Position</h2>
+        <div className="chips" role="group" aria-label="Position">
+          {positions.map((at) => (
+            <button
+              key={at}
+              type="button"
+              className={position === at ? 'chip chip--on' : 'chip'}
+              aria-pressed={position === at}
+              onClick={() => setPosition(at)}
+            >
+              {POSITION_LABEL[at]}
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="stack" aria-labelledby="time-h">
         <h2 id="time-h">How much time do you have?</h2>
         <div className="chips" role="group" aria-label="Minutes">
@@ -165,6 +200,7 @@ export function Today({ name, profile }: { name: string; profile: Profile }) {
       <a className="btn btn--primary btn--big" href={href({ name: 'plan', plan: planParams })}>
         Plan my {minutes}-minute {ROUTINES[routine].name.toLowerCase()}
         {focus !== 'full' && ` for ${FOCUS_WORD[focus]}`}
+        {position !== 'any' && `, ${POSITION_WORD[position]}`}
       </a>
       <a className="btn btn--link" href={href({ name: 'player', routine: 'sample' })}>
         Or play your eight favourites
@@ -186,12 +222,18 @@ export function Today({ name, profile }: { name: string; profile: Profile }) {
   )
 }
 
-/** The route parameters of a kept plan, with its focus when it has one. */
-function keptParams(p: { routine: RoutineId; minutes: number; focus: Focus }) {
+/** The route parameters of a kept plan, with its focus and position when it has them. */
+function keptParams(p: {
+  routine: RoutineId
+  minutes: number
+  focus: Focus
+  position: PositionChoice
+}) {
   return {
     routine: p.routine,
     minutes: p.minutes,
     ...(p.focus === 'full' ? {} : { focus: p.focus }),
+    ...(p.position === 'any' ? {} : { position: p.position }),
   }
 }
 

@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../../firebase'
 import { isFocus, type Focus } from '../../exercises/focus'
+import { isPositionChoice, type PositionChoice } from '../../exercises/position'
 import type { KeptItem } from '../../planner/plan'
 import type { RoutineId } from '../../profile/types'
 
@@ -24,6 +25,8 @@ export interface KeptPlan {
   minutes: number
   /** The body focus the plan was made with (013); Full body for plans kept before it. */
   focus: Focus
+  /** The position the plan was made in (019); Any for plans kept before it. */
+  position: PositionChoice
   generation: number
   items: KeptItem[]
   notes: string[]
@@ -34,9 +37,22 @@ export interface KeptPlan {
   sessionId: string | null
 }
 
-/** `calm-15`, or `calm-15-core` with a focus: Full body keeps the id plans had before 013. */
-export const planId = (routine: RoutineId, minutes: number, focus: Focus = 'full') =>
-  focus === 'full' ? `${routine}-${minutes}` : `${routine}-${minutes}-${focus}`
+/**
+ * `calm-15`, or `calm-15-core-standing` with a focus and a position: Full body and Any position
+ * keep the id plans had before 013 and 019.
+ */
+export const planId = (
+  routine: RoutineId,
+  minutes: number,
+  focus: Focus = 'full',
+  position: PositionChoice = 'any',
+) =>
+  [
+    routine,
+    minutes,
+    ...(focus === 'full' ? [] : [focus]),
+    ...(position === 'any' ? [] : [position]),
+  ].join('-')
 
 /** Firestore rejects `undefined` fields (e.g. an absent optional dose note): drop them. */
 const clean = (items: KeptItem[]): KeptItem[] => JSON.parse(JSON.stringify(items)) as KeptItem[]
@@ -49,6 +65,7 @@ function fromData(id: string, data: DocumentData): KeptPlan {
     routine: data.routine as RoutineId,
     minutes: Number(data.minutes),
     focus: isFocus(data.focus) ? data.focus : 'full',
+    position: isPositionChoice(data.position) ? data.position : 'any',
     generation: typeof data.generation === 'number' ? data.generation : 0,
     items: ((data.items as KeptItem[] | undefined) ?? []).map((i) => ({
       ...i,
@@ -97,6 +114,7 @@ export function savePlan(uid: string, plan: KeptPlan): void {
     routine: plan.routine,
     minutes: plan.minutes,
     focus: plan.focus,
+    position: plan.position,
     generation: plan.generation,
     items: clean(plan.items),
     notes: plan.notes,
