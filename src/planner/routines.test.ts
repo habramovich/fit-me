@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { offeredPositions, ROUTINE_ORDER } from './routines'
+import { offeredPositions, ROUTINE_ORDER, ROUTINES } from './routines'
 
 describe('offeredPositions (019 US2)', () => {
   const offered = (equipment: Parameters<typeof offeredPositions>[1]) =>
@@ -20,5 +20,12 @@ describe('offeredPositions (019 US2)', () => {
     expect(offered(['mat']).calm).toEqual(['any', 'standing', 'mat'])
     expect(offered(['chair']).calm).toEqual(['any', 'standing', 'chair'])
     expect(offered([]).desk).toEqual(['any', 'standing'])
+  })
+})
+
+describe('Weekend longer (024)', () => {
+  it('prefers no technique and says it has a bit of everything', () => {
+    expect(ROUTINES.weekend.techniqueBoost).toEqual({})
+    expect(ROUTINES.weekend.hint).toBe('Longer, with a bit of everything')
   })
 })

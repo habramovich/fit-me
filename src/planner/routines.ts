@@ -22,6 +22,8 @@ export interface RoutineDef {
   areaBoost: BodyArea[]
   /** Main part must be only these techniques (Cardio). */
   mainTechniques?: Technique[]
+  /** The main part is spread over the techniques, with at least one of each of these (024). */
+  mainMix?: Technique[]
   /** Target seconds per exercise: fewer, longer exercises for calmer routines. */
   pace: number
 }
@@ -66,12 +68,13 @@ export const ROUTINES: Record<RoutineId, RoutineDef> = {
     id: 'weekend',
     pace: 110,
     name: 'Weekend longer',
-    hint: 'A fuller mix, more tai chi',
+    hint: 'Longer, with a bit of everything',
     shares: { warmup: 0.2, main: 0.6, cooldown: 0.2 },
     intensities: ['gentle', 'moderate'],
     places: ['standing', 'chair', 'mat'],
-    techniqueBoost: { taichi: 1 },
+    techniqueBoost: {},
     areaBoost: [],
+    mainMix: ['strength', 'cardio'],
   },
   cardio: {
     id: 'cardio',

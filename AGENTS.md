@@ -53,7 +53,8 @@ local work uses the emulators with project `demo-fitme`.
   (019) limits every part of a session and never gives a harder version, and each session type
   lists the positions it can be planned in (`routines.ts`). `order.ts` (022): the order of a new
   plan (place by place, one cardio block after 1–3 exercises) and the check that swaps and repairs
-  use to keep it
+  use to keep it. A session type with `mainMix` (024) spreads its main part over the techniques and
+  guarantees the listed ones; only Weekend longer has it
 - `src/player/`: pure player machine (tested; 014: a timed exercise opens on a `ready` view that
   waits for Start and counts no session time, then counts in 3-2-1; 015: a rep exercise has no
   ready view, it starts at once and ends with one Done (Not for me shows while it runs); and the rating is asked only for exercises never finished before unless the
