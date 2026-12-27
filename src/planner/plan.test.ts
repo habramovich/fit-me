@@ -1659,3 +1659,152 @@ describe('changes keep the order (022 US4)', () => {
     expect(followsOrder('main', repaired.items, LIBRARY)).toBe(true)
   })
 })
+
+describe('a varied weekend (024)', () => {
+  const gear = ['mat', 'chair', 'wall', 'band', 'kettlebell', 'strap', 'block'] as const
+  const full: Profile = { ...DEFAULT_PROFILE, level: 'intermediate', equipment: [...gear] }
+  const lots = (...liked: Technique[]): Profile => ({
+    ...full,
+    techniques: {
+      ...full.techniques,
+      ...Object.fromEntries(liked.map((t) => [t, 'lots' as const])),
+    },
+  })
+  const PROFILES: Record<string, Profile> = {
+    default: DEFAULT_PROFILE,
+    'no equipment': { ...DEFAULT_PROFILE, equipment: [] },
+    'all equipment': full,
+    'yoga and mobility lots': lots('yoga', 'mobility'),
+    'tai chi lots': lots('taichi'),
+    'strength lots': lots('strength'),
+    'cardio lots': lots('cardio'),
+  }
+  const DAYS = Array.from({ length: 200 }, (_, d) =>
+    new Date(Date.UTC(2026, 8, 1 + d)).toISOString().slice(0, 10),
+  )
+  const weekend = (profile: Profile, minutes: number, over: Partial<PlanInput> = {}): PlanInput =>
+    input({ library: allExercises, profile, routine: 'weekend', minutes, ...over })
+  const techniqueOf = (i: PlanItem) => getExercise(i.exerciseId)!.technique
+  const mainOf = (items: PlanItem[]) => items.filter((i) => i.phase === 'main').map(techniqueOf)
+
+  /** The main part's techniques on each of the 200 days; shared between tests. */
+  const cache = new Map<string, Technique[][]>()
+  function mains(name: string, minutes: number): Technique[][] {
+    const key = `${name}|${minutes}`
+    const found = cache.get(key)
+    if (found) return found
+    const out = DAYS.map((today) =>
+      mainOf(plan(makePlan(weekend(PROFILES[name], minutes, { today }))).items),
+    )
+    cache.set(key, out)
+    return out
+  }
+  const share = (parts: Technique[][], t: Technique) =>
+    parts.flat().filter((x) => x === t).length / parts.flat().length
+
+  it('spreads the main part over the techniques (SC-002)', () => {
+    for (const name of Object.keys(PROFILES)) {
+      for (const minutes of [20, 35]) {
+        for (const main of mains(name, minutes)) {
+          const kinds = new Set(main)
+          expect(kinds.size, `${name} ${minutes}: ${main}`).toBeGreaterThanOrEqual(5)
+          for (const t of kinds) {
+            const part = main.filter((x) => x === t).length / main.length
+            expect(part, `${name} ${minutes}: ${t} in ${main}`).toBeLessThanOrEqual(0.4)
+          }
+        }
+      }
+    }
+    // Thousands of plans over the whole library: slow on a busy machine.
+  }, 60_000)
+
+  it('no longer prefers tai chi (SC-003)', () => {
+    const taichi = share(mains('default', 35), 'taichi')
+    expect(taichi).toBeGreaterThanOrEqual(0.1)
+    expect(taichi).toBeLessThanOrEqual(0.25)
+  }, 60_000)
+
+  it('still gives a little more of a technique set to Lots (FR-003)', () => {
+    const cases = [
+      ['yoga and mobility lots', 'yoga'],
+      ['tai chi lots', 'taichi'],
+      ['strength lots', 'strength'],
+    ] as const
+    for (const [name, t] of cases) {
+      expect(share(mains(name, 35), t), name).toBeGreaterThan(share(mains('all equipment', 35), t))
+    }
+  }, 60_000)
+
+  it('always has cardio and strength from 10 minutes up (SC-001)', () => {
+    for (const name of Object.keys(PROFILES)) {
+      for (const minutes of [10, 20, 35]) {
+        for (const main of mains(name, minutes)) {
+          expect(main, `${name} ${minutes}`).toContain('cardio')
+          expect(main, `${name} ${minutes}`).toContain('strength')
+        }
+      }
+    }
+  }, 60_000)
+
+  it('plans without a type that is off or cannot fit (FR-004)', () => {
+    const noCardio: Profile = { ...full, techniques: { ...full.techniques, cardio: 'none' } }
+    const cases: [string, Partial<PlanInput>, Technique[]][] = [
+      ['cardio off', { profile: noCardio }, ['cardio']],
+      ['chair only', { position: 'chair' }, ['cardio']],
+      ['mobility focus', { focus: 'mobility' }, ['cardio', 'strength']],
+    ]
+    for (const [name, over, missing] of cases) {
+      for (const today of DAYS.slice(0, 30)) {
+        const main = mainOf(plan(makePlan(weekend(full, 10, { today, ...over }))).items)
+        for (const t of missing) expect(main, name).not.toContain(t)
+      }
+    }
+  })
+
+  it('does not add a type a class covers on purpose (FR-004)', () => {
+    const covered: Cover[] = [{ name: 'Pilates', type: 'strength', when: 'today' }]
+    let withStrength = 0
+    for (const today of DAYS.slice(0, 60)) {
+      const p = plan(makePlan(weekend(full, 10, { today, covered })))
+      expect(p.notes).toEqual(['Lighter on strength: Pilates today.'])
+      const main = mainOf(p.items)
+      expect(main).toContain('cardio')
+      if (main.includes('strength')) withStrength++
+    }
+    expect(withStrength).toBeLessThan(60)
+  })
+
+  it('offers the same type first when the only cardio or strength is swapped (FR-005)', () => {
+    const profile = PROFILES['yoga and mobility lots']
+    const stationFor = (i: PlanItem) => {
+      const e = getExercise(i.exerciseId)!
+      return stationOf(e, e[i.version]!)
+    }
+    /** Whether an unused main exercise of `technique` can be done at the same station. */
+    const hasStandIn = (technique: Technique, items: PlanItem[], old: PlanItem) =>
+      allExercises.some((e) => {
+        if (e.technique !== technique || items.some((i) => i.exerciseId === e.id)) return false
+        const key = eligible(e, { profile, marks: {} }, ROUTINES.weekend)
+        if (!key) return false
+        const c = { exercise: e, versionKey: key, version: e[key]!, jitter: 0 }
+        return fitsPhase(c, 'main', ROUTINES.weekend) && stationOf(e, c.version) === stationFor(old)
+      })
+    const swapped = { cardio: 0, strength: 0 }
+    for (const today of DAYS.slice(0, 60)) {
+      // At 20 minutes there is usually one of each; longer plans have more.
+      const inp = weekend(profile, 20, { today })
+      const items: KeptItem[] = plan(makePlan(inp)).items.map((i) => ({ ...i, passed: [] }))
+      for (const technique of ['cardio', 'strength'] as const) {
+        const only = items.filter((i) => i.phase === 'main' && techniqueOf(i) === technique)
+        if (only.length !== 1) continue
+        if (technique === 'strength' && !hasStandIn(technique, items, only[0])) continue
+        const next = swapItem(inp, items, items.indexOf(only[0]))
+        expect(mainOf(next), `${today} ${only[0].exerciseId}`).toContain(technique)
+        expect(next.map((i) => i.exerciseId)).not.toContain(only[0].exerciseId)
+        swapped[technique]++
+      }
+    }
+    expect(swapped.cardio).toBeGreaterThan(0)
+    expect(swapped.strength).toBeGreaterThan(0)
+  })
+})

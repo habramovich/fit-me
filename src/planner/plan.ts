@@ -106,6 +106,8 @@ const PHASES: Phase[] = ['warmup', 'main', 'cooldown']
 const AMOUNT_WEIGHT: Record<Amount, number> = { none: 0, some: 1, lots: 2 }
 const MIN_CANDIDATES = 3
 const PHASE_WORD: Record<Phase, string> = { warmup: 'warm-up', main: 'main', cooldown: 'cool-down' }
+/** Outweighs every other term: a guaranteed technique is picked first and trimmed last (024). */
+const MISSING_FROM_MIX = 100
 
 /**
  * Which exercises are in the plan, by part. An exercise preferred in both warm-up and cool-down
@@ -289,6 +291,8 @@ interface PickState {
   newCount: number
   mainCount: number
   mainStrengthCount: number
+  /** The technique of each main exercise so far. */
+  mainTechniques: Technique[]
   firstOfPhase: boolean
 }
 
@@ -319,6 +323,14 @@ function score(
   s += coverAdjustment(e.technique, input.covered, routine)
   if (tech === 2) reasons.push([1.2, `${TECHNIQUE_LABEL[e.technique]}, which you like`])
   s += routine.techniqueBoost[e.technique] ?? 0
+  if (routine.mainMix && st.phase === 'main') {
+    // The more of a technique the main part has, the less likely another one is (024).
+    const same = st.mainTechniques.filter((t) => t === e.technique).length
+    s -= same
+    // A class today or yesterday already covers its technique, so it isn't added on purpose.
+    const covered = input.covered.some((c) => c.type === e.technique)
+    if (same === 0 && !covered && routine.mainMix.includes(e.technique)) s += MISSING_FROM_MIX
+  }
 
   const sessionFocus = effectiveFocus(input)
   if (sessionFocus !== 'full') {
@@ -522,6 +534,7 @@ export function makePlan(input: PlanInput): PlanResult {
     newCount: 0,
     mainCount: 0,
     mainStrengthCount: 0,
+    mainTechniques: [],
     firstOfPhase: true,
   }
 
@@ -555,6 +568,7 @@ export function makePlan(input: PlanInput): PlanResult {
     if (!known(c.exercise.id)) st.newCount++
     if (phase === 'main') {
       st.mainCount++
+      st.mainTechniques.push(c.exercise.technique)
       if (c.exercise.technique === 'strength' || c.exercise.tags.includes('balance'))
         st.mainStrengthCount++
     }
@@ -705,6 +719,7 @@ function bestAlternative(
       const e = ctx.byId.get(it.exerciseId)
       return e && (e.technique === 'strength' || e.tags.includes('balance'))
     }).length,
+    mainTechniques: mains.flatMap((it) => ctx.byId.get(it.exerciseId)?.technique ?? []),
     firstOfPhase: false,
   }
   // Unknown when the old exercise has left the library.
